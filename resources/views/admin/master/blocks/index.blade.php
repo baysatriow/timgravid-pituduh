@@ -94,10 +94,18 @@
     }
 }">
 
-    <!-- TITLE PAGE -->
-    <div class="mb-10">
-        <h1 class="text-3xl font-bold text-slate-800 font-serif">Manajemen Blok Makam</h1>
-        <p class="text-sm text-slate-500 mt-1">Kelola ketersediaan lahan TPU secara visual.</p>
+    <!-- HEADER: JUDUL & TOMBOL TAMBAH -->
+    <div class="mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-slate-800 font-serif">Manajemen Blok Makam</h1>
+            <p class="text-sm text-slate-500 mt-1">Kelola ketersediaan lahan TPU secara visual.</p>
+        </div>
+        
+        <!-- Tombol Tambah (Pindah ke Sini) -->
+        <button @click="openAddModal()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-6 rounded-xl shadow-lg flex items-center gap-3 transition transform hover:-translate-y-0.5 active:scale-95 group">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            Tambah Blok Baru
+        </button>
     </div>
 
     <!-- LAYOUT GRID UTAMA -->
@@ -130,14 +138,6 @@
                     <div class="flex items-center"><div class="legend-box status-occupied_3 mr-3"></div><span class="text-sm font-bold text-slate-800">Penuh / Closed</span></div>
                 </div>
             </div>
-
-            <!-- 3. Tombol Tambah Blok -->
-            <button @click="openAddModal()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-4 px-4 rounded-xl shadow-lg flex items-center justify-center gap-3 transition transform hover:-translate-y-1 group">
-                <div class="bg-white/20 p-1.5 rounded-full group-hover:bg-white/30 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                </div>
-                Tambah Blok Baru
-            </button>
         </div>
 
         <!-- AREA KANAN (MAP) -->
@@ -199,29 +199,43 @@
     </div>
 
     <!-- =============================================
-         MODAL 1: DETAIL BLOK (Z-INDEX 9999)
+         MODAL 1: DETAIL BLOK (HEADER HITAM)
     ============================================= -->
     <div x-show="showDetailModal" style="display: none;" class="fixed inset-0 z-[9999] overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/60 transition-opacity backdrop-blur-sm" @click="showDetailModal = false" x-transition.opacity></div>
+            <!-- BACKDROP ANIMATION -->
+            <div class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm transition-opacity" 
+                 @click="showDetailModal = false" 
+                 x-show="showDetailModal"
+                 x-transition:enter="ease-out duration-300"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="ease-in duration-200"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"></div>
+
             <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
             
+            <!-- MODAL CONTENT ANIMATION -->
             <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-100"
+                 x-show="showDetailModal"
                  x-transition:enter="ease-out duration-300"
                  x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100">
+                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                 x-transition:leave="ease-in duration-200"
+                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
                  
-                <div class="bg-white px-8 py-6 border-b border-slate-50 flex justify-between items-center">
+                <!-- HEADER HITAM -->
+                <div class="bg-slate-800 px-8 py-6 flex justify-between items-center">
                     <div>
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">DETAIL BLOK</p>
-                        <h3 class="text-4xl font-serif font-bold text-slate-800" x-text="activeBlock.id"></h3>
+                        <h3 class="text-4xl font-serif font-bold text-white" x-text="activeBlock.id"></h3>
                     </div>
-                    <!-- Badge Status Solid -->
-                    <div x-show="activeBlock.status === 'available'" class="badge-solid" style="background: #10b981;">Tersedia</div>
-                    <div x-show="activeBlock.status === 'reserved'" class="badge-solid" style="background: #f59e0b;">Reserved</div>
-                    <div x-show="activeBlock.status === 'occupied_1'" class="badge-solid" style="background: #64748b;">Terisi (1)</div>
-                    <div x-show="activeBlock.status === 'occupied_2'" class="badge-solid" style="background: #475569;">Terisi (2)</div>
-                    <div x-show="activeBlock.status === 'occupied_3'" class="badge-solid" style="background: #1e293b;">Penuh</div>
+                    <!-- Badge Status Solid (Text White) -->
+                    <div class="px-4 py-1.5 rounded-full text-xs font-bold bg-white/10 text-white border border-white/20">
+                        <span x-text="activeBlock.status === 'available' ? 'Tersedia' : (activeBlock.status === 'reserved' ? 'Dipesan' : 'Terisi')"></span>
+                    </div>
                 </div>
 
                 <div class="p-8">
@@ -240,16 +254,16 @@
                     <div x-show="activeBlock.orders.length > 0" class="mb-8 space-y-3">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">Data Penghuni Makam</p>
                         <template x-for="(order, index) in activeBlock.orders" :key="order.id">
-                            <a :href="order.url" class="block bg-white border border-slate-200 hover:border-blue-400 hover:shadow-md rounded-lg p-4 transition group">
+                            <a :href="order.url" class="block bg-white border border-slate-200 hover:border-slate-400 hover:shadow-md rounded-xl p-4 transition group">
                                 <div class="flex justify-between items-center">
                                     <div class="flex items-center gap-3">
-                                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold" x-text="index + 1"></span>
+                                        <span class="w-6 h-6 rounded-full bg-slate-800 text-white flex items-center justify-center text-xs font-bold" x-text="index + 1"></span>
                                         <div>
-                                            <p class="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition" x-text="order.deceased_name"></p>
+                                            <p class="text-sm font-bold text-slate-800 group-hover:text-slate-900 transition" x-text="order.deceased_name"></p>
                                             <p class="text-[10px] text-slate-500 uppercase font-bold tracking-wide">PJ: <span x-text="order.pj_name"></span></p>
                                         </div>
                                     </div>
-                                    <div class="text-blue-500 text-xs font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
+                                    <div class="text-slate-500 text-xs font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
                                         Detail <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                                     </div>
                                 </div>
@@ -262,14 +276,14 @@
                         @csrf @method('PUT')
                         <label class="block text-sm font-bold text-slate-700 mb-3">Ubah Status Blok</label>
                         <div class="flex gap-3">
-                            <select name="status" x-model="activeBlock.status" class="flex-1 border-slate-300 rounded-lg shadow-sm focus:border-slate-500 focus:ring-slate-500 py-3 font-medium text-slate-700">
+                            <select name="status" x-model="activeBlock.status" class="flex-1 border-slate-300 rounded-xl shadow-sm focus:border-slate-800 focus:ring-slate-800 py-3 px-4 font-medium text-slate-700 bg-white cursor-pointer">
                                 <option value="available">Tersedia</option>
                                 <option value="reserved">Reserved (Dipesan)</option>
                                 <option value="occupied_1">Terisi (Lapis 1)</option>
                                 <option value="occupied_2">Terisi (Lapis 2)</option>
                                 <option value="occupied_3">Terisi (Lapis 3)</option>
                             </select>
-                            <button type="submit" class="bg-blue-600 text-white font-bold px-6 py-3 rounded-lg hover:bg-blue-700 transition shadow-lg hover:shadow-blue-500/30">Update</button>
+                            <button type="submit" class="bg-slate-800 text-white font-bold px-6 py-3 rounded-xl hover:bg-slate-900 transition shadow-lg transform hover:-translate-y-0.5">Update</button>
                         </div>
                     </form>
 
@@ -284,7 +298,7 @@
                         </form>
                     </div>
                 </div>
-                <div class="bg-slate-50 px-8 py-4 flex justify-end border-t border-slate-100">
+                <div class="bg-slate-50 px-8 py-4 flex justify-end border-t border-slate-200">
                     <button type="button" @click="showDetailModal = false" class="text-sm font-bold text-slate-500 hover:text-slate-800 transition">Tutup</button>
                 </div>
             </div>
@@ -292,12 +306,12 @@
     </div>
 
     <!-- =============================================
-         MODAL 2: TAMBAH BLOK BARU (Z-INDEX 9999)
+         MODAL 2: TAMBAH BLOK BARU (HEADER HITAM & ANIMASI)
     ============================================= -->
     <div x-show="showAddModal" style="display: none;" class="fixed inset-0 z-[9999] overflow-y-auto" role="dialog" aria-modal="true">
         
-        <!-- Overlay Gelap + Blur -->
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
+        <!-- BACKDROP ANIMATION -->
+        <div class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm transition-opacity" 
              @click="showAddModal = false"
              x-show="showAddModal"
              x-transition:enter="ease-out duration-300"
@@ -310,6 +324,7 @@
         <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
             <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
 
+            <!-- MODAL CONTENT ANIMATION -->
             <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-100 relative z-50"
                  x-show="showAddModal"
                  x-transition:enter="ease-out duration-300"
@@ -322,22 +337,22 @@
                 <form action="{{ route('blocks.store') }}" method="POST">
                     @csrf
                     
-                    <!-- HEADER MODAL -->
-                    <div class="bg-white px-8 py-6 flex justify-between items-center border-b border-slate-50">
-                        <h3 class="text-2xl font-serif font-bold text-slate-800">Tambah Blok Baru</h3>
-                        <button type="button" @click="showAddModal = false" class="bg-slate-50 p-2 rounded-full text-slate-400 hover:text-red-500 hover:bg-red-50 transition">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    <!-- HEADER MODAL (HITAM) -->
+                    <div class="bg-slate-800 px-8 py-6 flex justify-between items-center">
+                        <h3 class="text-2xl font-serif font-bold text-white">Tambah Blok Baru</h3>
+                        <button type="button" @click="showAddModal = false" class="text-slate-400 hover:text-white transition">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                         </button>
                     </div>
 
-                    <!-- BODY MODAL -->
-                    <div class="p-8 space-y-6">
+                    <!-- BODY MODAL (SPACING LEBIH LUAS) -->
+                    <div class="p-8 space-y-8">
                         
-                        <!-- DROPDOWN PILIH LOKASI (BARU) -->
+                        <!-- DROPDOWN PILIH LOKASI -->
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2">Lokasi Lahan</label>
                             <div class="relative">
-                                <select x-model="locationPrefix" class="block w-full border-slate-300 rounded-xl shadow-sm focus:border-slate-500 focus:ring-slate-500 font-bold text-slate-700 py-3.5 px-4 bg-slate-50 cursor-pointer hover:bg-slate-100 transition appearance-none">
+                                <select x-model="locationPrefix" class="block w-full border-slate-300 rounded-xl shadow-sm focus:border-slate-800 focus:ring-slate-800 font-bold text-slate-700 py-3.5 px-4 bg-slate-50 cursor-pointer hover:bg-slate-100 transition appearance-none">
                                     <option value="" disabled>-- Pilih Lokasi --</option>
                                     @foreach($locations as $loc)
                                         <option value="{{ $loc->code }}">{{ $loc->name }} (Kode: {{ $loc->code }})</option>
@@ -349,12 +364,12 @@
                             </div>
                         </div>
 
-                        <!-- INPUT ID BLOK -->
+                        <!-- INPUT ID BLOK YANG DIPERBAIKI (TIDAK MEPET) -->
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2">Nomor Blok</label>
-                            <div class="flex rounded-xl shadow-sm border border-slate-300 overflow-hidden focus-within:ring-2 focus-within:ring-slate-800 focus-within:border-slate-800 transition group">
+                            <div class="flex items-stretch rounded-xl border border-slate-300 overflow-hidden focus-within:border-slate-800 focus-within:ring-1 focus-within:ring-slate-800 transition group shadow-sm">
                                 <div class="bg-slate-100 px-5 flex items-center border-r border-slate-300 group-focus-within:bg-slate-200 transition">
-                                    <!-- Menampilkan Prefix sesuai Dropdown -->
+                                    <!-- Menampilkan Prefix -->
                                     <span class="text-slate-500 font-extrabold text-lg select-none" x-text="locationPrefix ? locationPrefix + '-' : '???-'"></span>
                                 </div>
                                 <input type="text" 
@@ -362,10 +377,10 @@
                                        required 
                                        maxlength="4"
                                        placeholder="001" 
-                                       class="flex-1 block w-full border-0 focus:ring-0 font-bold text-xl text-slate-800 placeholder-slate-300 uppercase tracking-widest py-3.5"
+                                       class="flex-1 block w-full border-none focus:ring-0 focus:outline-none font-bold text-xl text-slate-800 placeholder-slate-300 uppercase tracking-widest py-4 px-4"
                                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"> 
                             </div>
-                            <p class="text-xs text-slate-500 mt-2 ml-1">Masukkan nomor urut saja. Sistem otomatis menggabungkan dengan kode lokasi.</p>
+                            <p class="text-xs text-slate-500 mt-2 ml-1">Masukkan nomor urut saja. Sistem otomatis menggabungkan.</p>
                         </div>
 
                         <!-- HIDDEN INPUTS -->
@@ -375,17 +390,14 @@
                     </div>
 
                     <!-- FOOTER MODAL -->
-                    <div class="bg-slate-50 px-8 py-6 flex justify-end gap-3 border-t border-slate-100">
+                    <div class="bg-slate-50 px-8 py-6 flex justify-end gap-3 border-t border-slate-200">
                         <button type="button" @click="showAddModal = false" class="px-6 py-3 bg-white border border-slate-300 rounded-xl text-slate-700 font-bold hover:bg-slate-100 transition shadow-sm text-sm">
                             Batal
                         </button>
                         
                         <button type="submit" 
                                 :disabled="!newBlockNumber || !locationPrefix"
-                                class="px-6 py-3 rounded-xl font-bold transition transform shadow-lg text-sm flex items-center gap-2"
-                                :class="(!newBlockNumber || !locationPrefix) 
-                                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none border border-slate-200' 
-                                    : 'bg-slate-800 text-white hover:bg-slate-900 hover:-translate-y-0.5 hover:shadow-slate-500/30'">
+                                class="px-6 py-3 rounded-xl font-bold transition transform shadow-lg text-sm flex items-center gap-2 bg-slate-800 text-white hover:bg-slate-900 active:scale-95 disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:transform-none">
                             Simpan Blok
                         </button>
                     </div>
