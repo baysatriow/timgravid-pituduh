@@ -1,15 +1,66 @@
 document.addEventListener('DOMContentLoaded', function() {
     
-    // --- 1. LOGIKA PETA INTERAKTIF ---
+    // --- 1. LOGIKA PETA INTERAKTIF & GIS LEAFLET ---
     const locationSelect = document.getElementById('location-select');
     const mapContainer = document.getElementById('map-container');
     const loadingOverlay = document.getElementById('map-loading');
+    const mapDiv = document.getElementById('leaflet-map');
 
-    if(locationSelect && mapContainer) {
+    if(locationSelect && mapContainer && mapDiv) {
         
+        // TPU Coordinates Mapping
+        const coords = {
+            'KA': [-6.9255, 107.6033],
+            'KU': [-6.9219, 107.6064],
+            'DK': [-6.9856, 107.6186]
+        };
+
+        // Initialize Leaflet Map
+        const defaultCenter = coords['KA'];
+        const map = L.map('leaflet-map').setView(defaultCenter, 16);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        let currentMarker = null;
+        let currentCircle = null;
+
+        function updateGISMap(locationCode) {
+            const latLng = coords[locationCode];
+            if (latLng && map) {
+                map.flyTo(latLng, 16);
+                
+                if (currentMarker) map.removeLayer(currentMarker);
+                if (currentCircle) map.removeLayer(currentCircle);
+                
+                const tpuNames = {
+                    'KA': 'Karang Anyar',
+                    'KU': 'Dalem Kaum',
+                    'DK': 'Dayeuh Kolot'
+                };
+                const tpuName = tpuNames[locationCode] || 'Makam';
+
+                currentMarker = L.marker(latLng).addTo(map)
+                    .bindPopup(`<b>TPU ${tpuName}</b><br>Batas estimasi wilayah makam.`)
+                    .openPopup();
+                
+                currentCircle = L.circle(latLng, {
+                    color: '#3D614C',
+                    fillColor: '#3D614C',
+                    fillOpacity: 0.15,
+                    radius: 120
+                }).addTo(map);
+            }
+        }
+
         function loadMapData(locationCode) {
             if(loadingOverlay) loadingOverlay.classList.remove('hidden');
             mapContainer.innerHTML = ''; 
+
+            // Update Leaflet Map Position
+            updateGISMap(locationCode);
 
             fetch(`/api/block-status?location=${locationCode}`)
                 .then(response => response.json())
@@ -33,11 +84,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
             blocks.forEach(block => {
                 const el = document.createElement('div');
-                
-                // PERBAIKAN TAMPILAN:
-                // 1. Aspect Ratio lebih lebar (1.3/1) agar tidak turun
-                // 2. Border-2 (Lebih tebal)
-                // 3. Flex center
                 el.className = `
                     aspect-[1.3/1] flex flex-col items-center justify-content-center 
                     border-2 rounded-t-[50px] rounded-b-md 
@@ -46,7 +92,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     flex items-center justify-center
                 `;
 
-                // WARNA STATUS (PASTEL SOLID)
                 if (block.status === 'available') {
                     el.classList.add('bg-[#ecfdf5]', 'border-[#34d399]', 'text-[#065f46]'); 
                     el.title = "Tersedia";
@@ -58,9 +103,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     el.title = "Terisi";
                 }
 
-                // ID LENGKAP (Misal: DK-001)
                 el.innerText = block.id; 
-                
                 mapContainer.appendChild(el);
             });
         }
@@ -76,9 +119,12 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             e.preventDefault();
-            document.querySelector(this.getAttribute('href')).scrollIntoView({
-                behavior: 'smooth'
-            });
+            const targetEl = document.querySelector(this.getAttribute('href'));
+            if (targetEl) {
+                targetEl.scrollIntoView({
+                    behavior: 'smooth'
+                });
+            }
         });
     });
 });

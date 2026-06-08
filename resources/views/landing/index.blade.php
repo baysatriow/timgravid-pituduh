@@ -3,6 +3,10 @@
 @section('title', 'Beranda')
 
 @section('content')
+    <!-- Leaflet GIS Assets -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
     <!-- Load Script JS Khusus Landing Page -->
     @vite('resources/js/landing.js')
 
@@ -164,9 +168,14 @@
                     </div>
                 </div>
 
-                <!-- Area Peta Grid -->
-                <div class="lg:col-span-3">
-                    <div class="relative bg-white rounded-xl border border-primary/10 p-2 shadow-inner min-h-[400px] md:min-h-[500px]">
+                <!-- Area Peta Grid & Leaflet -->
+                <div class="lg:col-span-3 space-y-6">
+                    <!-- Leaflet GIS Map -->
+                    <div class="bg-white rounded-xl border border-primary/10 p-2 shadow-sm">
+                        <div id="leaflet-map" class="w-full h-[350px] rounded-lg z-10"></div>
+                    </div>
+
+                    <div class="relative bg-white rounded-xl border border-primary/10 p-2 shadow-inner min-h-[400px]">
                         <!-- Loading -->
                         <div id="map-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-white/90 z-20 hidden rounded-xl backdrop-blur-sm">
                             <div class="animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-accent mb-4"></div>
@@ -174,7 +183,7 @@
                         </div>
                         
                         <!-- Grid Container Responsif -->
-                        <div id="map-container" class="map-grid-container h-full min-h-[400px] md:min-h-[500px] p-4 md:p-6 grid grid-cols-[repeat(auto-fill,minmax(60px,1fr))] gap-3 content-start"></div>
+                        <div id="map-container" class="map-grid-container h-full p-4 md:p-6 grid grid-cols-[repeat(auto-fill,minmax(60px,1fr))] gap-3 content-start"></div>
                     </div>
                 </div>
             </div>

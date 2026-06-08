@@ -3,6 +3,10 @@
 @section('title', 'Input Pesanan Baru')
 
 @section('content')
+<!-- Leaflet GIS Assets -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 {{-- 
     CATATAN: 
     Variable $theme dihapus dari class CSS tombol submit 
@@ -235,7 +239,12 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="lg:col-span-3">
+                        <div class="lg:col-span-3 space-y-6">
+                            <!-- Leaflet GIS Map -->
+                            <div class="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
+                                <div id="leaflet-map" class="w-full h-[300px] rounded-lg z-10"></div>
+                            </div>
+
                             <div class="relative min-h-[400px] bg-slate-50 rounded-xl border border-slate-200 p-1">
                                 <div x-show="isLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm z-20 rounded-xl"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-600"></div><p class="mt-3 text-sm text-slate-500 font-bold">Memuat peta...</p></div>
                                 <div id="map-container" class="map-grid-container h-full">
@@ -244,7 +253,7 @@
                                         <div @click="block.is_clickable ? selectBlock(block.id) : null" 
                                              :class="{ 'status-available': block.map_status === 'available', 'status-reserved': block.map_status === 'owned', 'status-occupied': block.map_status === 'occupied', 'border-4 border-slate-500 ring-4 ring-slate-200 scale-110 z-10 shadow-xl': selectedBlock === block.id, 'cursor-pointer hover:-translate-y-1 hover:shadow-lg': block.is_clickable, 'cursor-not-allowed opacity-60': !block.is_clickable }" 
                                              class="map-block relative transition-all duration-200" :title="block.id">
-                                            <span x-text="block.id"></span>
+                                             <span x-text="block.id"></span>
                                         </div>
                                     </template>
                                 </div>
@@ -377,6 +386,9 @@
             isCheckingNik: false, customerExists: false, isNewCustomer: false, isLoading: false,
             selectedLocation: '{{ $locations->first()->code ?? "" }}', selectedBlock: '{{ old("block_id", "") }}', blocks: [],
             customerHasGrave: false,
+            leafletMap: null,
+            currentMarker: null,
+            currentCircle: null,
 
             init() { 
                 let hasOldName = '{{ old("pj_name") }}' !== '';
@@ -384,7 +396,65 @@
                     this.customer.nik = this.$refs.nikInput.value; 
                     this.checkCustomer(!hasOldName); 
                 }
+
+                // Initialize Leaflet Map
+                const coords = {
+                    'KA': [-6.9255, 107.6033],
+                    'KU': [-6.9219, 107.6064],
+                    'DK': [-6.9856, 107.6186]
+                };
+                const defaultCenter = coords[this.selectedLocation] || coords['KA'];
+
+                try {
+                    this.leafletMap = L.map('leaflet-map').setView(defaultCenter, 16);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '© OpenStreetMap contributors'
+                    }).addTo(this.leafletMap);
+                    
+                    this.updateGISMap();
+                } catch(e) {
+                    console.error("Failed to initialize Leaflet map:", e);
+                }
+
                 if (this.selectedLocation) this.fetchBlocks();
+            },
+            
+            updateGISMap() {
+                const coords = {
+                    'KA': [-6.9255, 107.6033],
+                    'KU': [-6.9219, 107.6064],
+                    'DK': [-6.9856, 107.6186]
+                };
+                const latLng = coords[this.selectedLocation];
+                if (latLng && this.leafletMap) {
+                    this.leafletMap.flyTo(latLng, 16);
+                    
+                    if (this.currentMarker) this.leafletMap.removeLayer(this.currentMarker);
+                    if (this.currentCircle) this.leafletMap.removeLayer(this.currentCircle);
+                    
+                    const tpuNames = {
+                        'KA': 'Karang Anyar',
+                        'KU': 'Dalem Kaum',
+                        'DK': 'Dayeuh Kolot'
+                    };
+                    const tpuName = tpuNames[this.selectedLocation] || 'Makam';
+
+                    this.currentMarker = L.marker(latLng).addTo(this.leafletMap)
+                        .bindPopup(`<b>TPU ${tpuName}</b><br>Batas estimasi wilayah makam.`)
+                        .openPopup();
+                    
+                    this.currentCircle = L.circle(latLng, {
+                        color: '#3D614C',
+                        fillColor: '#3D614C',
+                        fillOpacity: 0.15,
+                        radius: 120
+                    }).addTo(this.leafletMap);
+
+                    setTimeout(() => {
+                        this.leafletMap.invalidateSize();
+                    }, 200);
+                }
             },
             
             checkCustomer(resetFields = true) {
@@ -421,6 +491,8 @@
             fetchBlocks() {
                 this.isLoading = true; this.blocks = []; this.selectedBlock = ''; this.customerHasGrave = false;
                 
+                this.updateGISMap();
+
                 fetch(`{{ route('orders.api.blocks') }}?location=${this.selectedLocation}&customer_nik=${this.customer.nik}`)
                     .then(res => res.json())
                     .then(data => { 
