@@ -23,6 +23,7 @@ class MasterDataController extends Controller
     {
         $locations = Location::orderBy('name')->get();
         $selectedLocationCode = $request->query('location', $locations->first()->code ?? null);
+        $selectedLocation = $selectedLocationCode ? Location::find($selectedLocationCode) : null;
         
         $blocks = [];
         if ($selectedLocationCode) {
@@ -35,7 +36,7 @@ class MasterDataController extends Controller
                 ->get();
         }
 
-        return view('admin.master.blocks.index', compact('locations', 'selectedLocationCode', 'blocks'));
+        return view('admin.master.blocks.index', compact('locations', 'selectedLocationCode', 'selectedLocation', 'blocks'));
     }
 
     /**
@@ -86,6 +87,24 @@ class MasterDataController extends Controller
         } catch (\Exception $e) {
             return back()->withErrors(['error' => 'Gagal menghapus blok. Pastikan blok ini tidak sedang digunakan dalam pesanan.']);
         }
+    }
+
+    /**
+     * Update Koordinat TPU (Latitude & Longitude)
+     */
+    public function updateLocationCoordinates(Request $request, Location $location)
+    {
+        $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
+
+        $location->update([
+            'latitude' => $request->latitude,
+            'longitude' => $request->longitude,
+        ]);
+
+        return back()->with('success', 'Koordinat lokasi ' . $location->name . ' berhasil diperbarui.');
     }
 
 

@@ -8,15 +8,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if(locationSelect && mapContainer && mapDiv) {
         
-        // TPU Coordinates Mapping
-        const coords = {
-            'KA': [-6.9255, 107.6033],
-            'KU': [-6.9219, 107.6064],
-            'DK': [-6.9856, 107.6186]
-        };
+        // Initialize Leaflet Map dynamically
+        let defaultCenter = [-6.9255, 107.6033]; // Fallback to KA
+        const selectedOption = locationSelect.options[locationSelect.selectedIndex];
+        if (selectedOption) {
+            const lat = parseFloat(selectedOption.getAttribute('data-lat'));
+            const lng = parseFloat(selectedOption.getAttribute('data-lng'));
+            if (!isNaN(lat) && !isNaN(lng)) {
+                defaultCenter = [lat, lng];
+            }
+        }
 
-        // Initialize Leaflet Map
-        const defaultCenter = coords['KA'];
         const map = L.map('leaflet-map').setView(defaultCenter, 16);
         
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -28,19 +30,20 @@ document.addEventListener('DOMContentLoaded', function() {
         let currentCircle = null;
 
         function updateGISMap(locationCode) {
-            const latLng = coords[locationCode];
-            if (latLng && map) {
+            const activeOption = locationSelect.options[locationSelect.selectedIndex];
+            if (!activeOption) return;
+
+            const lat = parseFloat(activeOption.getAttribute('data-lat'));
+            const lng = parseFloat(activeOption.getAttribute('data-lng'));
+
+            if (!isNaN(lat) && !isNaN(lng) && map) {
+                const latLng = [lat, lng];
                 map.flyTo(latLng, 16);
                 
                 if (currentMarker) map.removeLayer(currentMarker);
                 if (currentCircle) map.removeLayer(currentCircle);
                 
-                const tpuNames = {
-                    'KA': 'Karang Anyar',
-                    'KU': 'Dalem Kaum',
-                    'DK': 'Dayeuh Kolot'
-                };
-                const tpuName = tpuNames[locationCode] || 'Makam';
+                const tpuName = activeOption.text || 'Makam';
 
                 currentMarker = L.marker(latLng).addTo(map)
                     .bindPopup(`<b>TPU ${tpuName}</b><br>Batas estimasi wilayah makam.`)

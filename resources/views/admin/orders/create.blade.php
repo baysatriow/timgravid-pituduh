@@ -221,7 +221,7 @@
                                 <select id="location-selector" x-model="selectedLocation" @change="fetchBlocks()" class="block w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white cursor-pointer">
                                     <option value="" disabled>-- Pilih TPU --</option>
                                     @foreach($locations as $location)
-                                        <option value="{{ $location->code }}">{{ $location->name }}</option>
+                                        <option value="{{ $location->code }}" data-lat="{{ $location->latitude ?? 0 }}" data-lng="{{ $location->longitude ?? 0 }}">{{ $location->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -398,12 +398,18 @@
                 }
 
                 // Initialize Leaflet Map
-                const coords = {
-                    'KA': [-6.9255, 107.6033],
-                    'KU': [-6.9219, 107.6064],
-                    'DK': [-6.9856, 107.6186]
-                };
-                const defaultCenter = coords[this.selectedLocation] || coords['KA'];
+                let defaultCenter = [-6.9255, 107.6033];
+                const selectEl = document.getElementById('location-selector');
+                if (selectEl && selectEl.selectedIndex >= 0) {
+                    const selectedOption = selectEl.options[selectEl.selectedIndex];
+                    if (selectedOption) {
+                        const lat = parseFloat(selectedOption.getAttribute('data-lat'));
+                        const lng = parseFloat(selectedOption.getAttribute('data-lng'));
+                        if (!isNaN(lat) && !isNaN(lng)) {
+                            defaultCenter = [lat, lng];
+                        }
+                    }
+                }
 
                 try {
                     this.leafletMap = L.map('leaflet-map').setView(defaultCenter, 16);
@@ -421,24 +427,22 @@
             },
             
             updateGISMap() {
-                const coords = {
-                    'KA': [-6.9255, 107.6033],
-                    'KU': [-6.9219, 107.6064],
-                    'DK': [-6.9856, 107.6186]
-                };
-                const latLng = coords[this.selectedLocation];
-                if (latLng && this.leafletMap) {
+                const selectEl = document.getElementById('location-selector');
+                if (!selectEl) return;
+                const selectedOption = selectEl.options[selectEl.selectedIndex];
+                if (!selectedOption) return;
+
+                const lat = parseFloat(selectedOption.getAttribute('data-lat'));
+                const lng = parseFloat(selectedOption.getAttribute('data-lng'));
+
+                if (!isNaN(lat) && !isNaN(lng) && this.leafletMap) {
+                    const latLng = [lat, lng];
                     this.leafletMap.flyTo(latLng, 16);
                     
                     if (this.currentMarker) this.leafletMap.removeLayer(this.currentMarker);
                     if (this.currentCircle) this.leafletMap.removeLayer(this.currentCircle);
                     
-                    const tpuNames = {
-                        'KA': 'Karang Anyar',
-                        'KU': 'Dalem Kaum',
-                        'DK': 'Dayeuh Kolot'
-                    };
-                    const tpuName = tpuNames[this.selectedLocation] || 'Makam';
+                    const tpuName = selectedOption.text || 'Makam';
 
                     this.currentMarker = L.marker(latLng).addTo(this.leafletMap)
                         .bindPopup(`<b>TPU ${tpuName}</b><br>Batas estimasi wilayah makam.`)

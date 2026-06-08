@@ -141,7 +141,7 @@
                         <div class="relative">
                             <select id="location-select" class="block w-full pl-4 pr-10 py-3 text-base border-primary/20 focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent sm:text-sm rounded-lg bg-slate-50 text-text-dark shadow-sm transition appearance-none cursor-pointer font-bold">
                                 @foreach($locations as $loc)
-                                    <option value="{{ $loc->code }}">{{ $loc->name }}</option>
+                                    <option value="{{ $loc->code }}" data-lat="{{ $loc->latitude ?? 0 }}" data-lng="{{ $loc->longitude ?? 0 }}">{{ $loc->name }}</option>
                                 @endforeach
                             </select>
                             <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-primary"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div>

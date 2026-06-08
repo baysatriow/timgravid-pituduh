@@ -3,6 +3,9 @@
 @section('title', 'Manajemen Blok Makam')
 
 @section('content')
+<!-- Leaflet GIS Assets -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
     /* --- CSS Grid & Tampilan Nisan --- */
     .map-grid-container {
@@ -127,7 +130,29 @@
                 </form>
             </div>
 
-            <!-- 2. Legenda -->
+            <!-- 2. Pengaturan Koordinat TPU -->
+            @if($selectedLocation)
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">Pengaturan Koordinat</h4>
+                    <form action="{{ route('locations.update_coordinates', $selectedLocation->code) }}" method="POST" class="space-y-4">
+                        @csrf
+                        @method('PUT')
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Latitude</label>
+                            <input type="text" name="latitude" required value="{{ old('latitude', $selectedLocation->latitude) }}" class="block w-full border-slate-300 rounded-lg shadow-sm focus:border-slate-500 focus:ring-slate-500 text-xs py-2 px-3 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Longitude</label>
+                            <input type="text" name="longitude" required value="{{ old('longitude', $selectedLocation->longitude) }}" class="block w-full border-slate-300 rounded-lg shadow-sm focus:border-slate-500 focus:ring-slate-500 text-xs py-2 px-3 bg-slate-50 font-mono">
+                        </div>
+                        <button type="submit" class="w-full bg-[#3D614C] hover:bg-[#32503F] text-white font-bold py-2.5 px-4 rounded-lg text-xs shadow transition transform hover:-translate-y-0.5 active:scale-95">
+                            Simpan Koordinat
+                        </button>
+                    </form>
+                </div>
+            @endif
+
+            <!-- 3. Legenda -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-5 border-b border-slate-100 pb-2">Legenda Peta</h4>
                 <div class="flex flex-col gap-3">
@@ -141,7 +166,14 @@
         </div>
 
         <!-- AREA KANAN (MAP) -->
-        <div class="lg:col-span-3 relative">
+        <div class="lg:col-span-3 space-y-6">
+            @if($selectedLocation && $selectedLocation->latitude && $selectedLocation->longitude)
+                <!-- Leaflet GIS Map -->
+                <div class="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
+                    <div id="leaflet-map" class="w-full h-[300px] rounded-lg z-10"></div>
+                </div>
+            @endif
+
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[600px] relative p-1 overflow-hidden">
                 
                 <!-- Loading Animation -->
@@ -406,4 +438,40 @@
         </div>
     </div>
 </div>
+
+@if($selectedLocation && $selectedLocation->latitude && $selectedLocation->longitude)
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const lat = {{ $selectedLocation->latitude }};
+        const lng = {{ $selectedLocation->longitude }};
+        const locationName = "{{ $selectedLocation->name }}";
+
+        try {
+            const map = L.map('leaflet-map').setView([lat, lng], 16);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            L.marker([lat, lng]).addTo(map)
+                .bindPopup(`<b>TPU ${locationName}</b><br>Koordinat: ${lat}, ${lng}`)
+                .openPopup();
+            
+            L.circle([lat, lng], {
+                color: '#3D614C',
+                fillColor: '#3D614C',
+                fillOpacity: 0.15,
+                radius: 120
+            }).addTo(map);
+
+            setTimeout(() => {
+                map.invalidateSize();
+            }, 200);
+        } catch(e) {
+            console.error("Failed to initialize Leaflet map:", e);
+        }
+    });
+</script>
+@endif
 @endsection

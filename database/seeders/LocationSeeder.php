@@ -11,15 +11,19 @@ class LocationSeeder extends Seeder
     public function run(): void
     {
         $locations = [
-            ['code' => 'DK', 'name' => 'Dayeuh Kolot'],
-            ['code' => 'KA', 'name' => 'Karang Anyar'],
-            ['code' => 'KU', 'name' => 'Dalem Kaum'], 
+            ['code' => 'DK', 'name' => 'Dayeuh Kolot', 'latitude' => -6.9856, 'longitude' => 107.6186],
+            ['code' => 'KA', 'name' => 'Karang Anyar', 'latitude' => -6.9255, 'longitude' => 107.6033],
+            ['code' => 'KU', 'name' => 'Dalem Kaum', 'latitude' => -6.9219, 'longitude' => 107.6064], 
         ];
 
         foreach ($locations as $loc) {
             Location::updateOrCreate(
                 ['code' => $loc['code']],
-                ['name' => $loc['name']]
+                [
+                    'name' => $loc['name'],
+                    'latitude' => $loc['latitude'],
+                    'longitude' => $loc['longitude'],
+                ]
             );
 
             // Generate 30 Blok per lokasi

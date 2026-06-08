@@ -16,7 +16,7 @@ class Location extends Model
     protected $keyType = 'string';
     public $timestamps = false;
 
-    protected $fillable = ['code', 'name'];
+    protected $fillable = ['code', 'name', 'latitude', 'longitude'];
 
     // Relasi: Satu lokasi punya banyak blok makam
     public function graveBlocks(): HasMany
