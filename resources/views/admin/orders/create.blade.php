@@ -254,26 +254,82 @@
                 </div>
             </div>
             
-            <!-- BAGIAN 3: PEMBAYARAN -->
+            <!-- BAGIAN 3: RINCIAN BIAYA & MASA BERLAKU -->
+            <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm animate-fade-in-up delay-150">
+                <div class="flex items-center gap-4 mb-8 pb-6 border-b border-slate-100">
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">3. Rincian Biaya & Masa Berlaku</h2>
+                        <p class="text-xs text-slate-500">Tentukan nominal biaya, tanggal jatuh tempo, dan masa berlaku masing-masing iuran.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Biaya Pemesanan -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <div class="col-span-full font-bold text-sm text-slate-700">A. Biaya Pemesanan Lahan</div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Biaya (Rp)</label>
+                            <input type="number" name="booking_amount" value="{{ old('booking_amount', $defaultPemesananFee) }}" class="block w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Jatuh Tempo Tagihan</label>
+                            <input type="date" name="booking_due_date" value="{{ old('booking_due_date', now()->addDays(7)->format('Y-m-d')) }}" class="block w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Masa Berlaku Pemesanan</label>
+                            <input type="date" name="booking_expired_at" value="{{ old('booking_expired_at', now()->addYear()->format('Y-m-d')) }}" class="block w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Biaya Pemakaman (Hanya jika isDeceased === 'yes') -->
+                    <div x-show="isDeceased === 'yes'" x-transition class="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <div class="col-span-full font-bold text-sm text-slate-700">B. Biaya Pelaksanaan Pemakaman</div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Biaya (Rp)</label>
+                            <input type="number" name="burial_amount" value="{{ old('burial_amount', $defaultPemakamanFee) }}" class="block w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Jatuh Tempo Tagihan</label>
+                            <input type="date" name="burial_due_date" value="{{ old('burial_due_date', now()->addDays(7)->format('Y-m-d')) }}" class="block w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Biaya Pengelolaan -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <div class="col-span-full font-bold text-sm text-slate-700">C. Biaya Pengelolaan Makam (Iuran)</div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Biaya (Rp)</label>
+                            <input type="number" name="maintenance_amount" value="{{ old('maintenance_amount', $defaultPengelolaanFee) }}" class="block w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Jatuh Tempo Tagihan</label>
+                            <input type="date" name="maintenance_due_date" value="{{ old('maintenance_due_date', now()->addDays(30)->format('Y-m-d')) }}" class="block w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Masa Berlaku Pengelolaan</label>
+                            <input type="date" name="maintenance_expired_at" value="{{ old('maintenance_expired_at', now()->addYears(4)->format('Y-m-d')) }}" class="block w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- BAGIAN 4: PEMBAYARAN -->
             <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm animate-fade-in-up delay-200" 
                  x-data="{ paymentValue: '0', get showProof() { return Number(this.paymentValue) > 0; } }">
                 <div class="flex items-center gap-4 mb-8 pb-6 border-b border-slate-100">
                     <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     </div>
-                    <div><h2 class="text-xl font-bold text-slate-800">3. Pembayaran Awal (Opsional)</h2><p class="text-xs text-slate-500">Jika pelanggan membayar tunai saat pendaftaran.</p></div>
+                    <div><h2 class="text-xl font-bold text-slate-800">4. Pembayaran Awal (Opsional)</h2><p class="text-xs text-slate-500">Jika pelanggan membayar tunai saat pendaftaran.</p></div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                     <div class="max-w-sm">
                         <label class="block text-sm font-medium text-slate-700 mb-1">Jumlah Bayar Tunai</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 font-bold">Rp</div>
-                            <!-- 
-                                PERBAIKAN FORMAT INPUT UANG: 
-                                delimiter: '.' (ribuan titik)
-                                numeralDecimalMark: ',' (desimal koma)
-                                numeralPositiveOnly: true (hanya positif)
-                            -->
                             <input type="text" 
                                    x-init="new Cleave($el, { 
                                        numeral: true, 
@@ -306,8 +362,6 @@
 
         <div class="flex justify-end gap-4 mt-10 pt-6 border-t border-slate-200 pb-10">
             <a href="{{ route('orders.index') }}" class="px-6 py-3 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</a>
-            
-            <!-- PERBAIKAN TOMBOL: HARDCODE WARNA AGAR TIDAK PUTIH -->
             <button type="submit" class="px-8 py-3 rounded-xl text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 transition shadow-lg transform hover:-translate-y-0.5">
                 Buat Pesanan
             </button>
@@ -325,9 +379,10 @@
             customerHasGrave: false,
 
             init() { 
+                let hasOldName = '{{ old("pj_name") }}' !== '';
                 if (this.$refs.nikInput.value.length === 16) { 
                     this.customer.nik = this.$refs.nikInput.value; 
-                    this.checkCustomer(false); 
+                    this.checkCustomer(!hasOldName); 
                 }
                 if (this.selectedLocation) this.fetchBlocks();
             },
@@ -340,13 +395,14 @@
                     .then(res => res.json())
                     .then(data => {
                         if (data && (data.id || data.name)) {
-                            this.$refs.nameInput.value = data.name; 
-                            this.$refs.phoneInput.value = data.phone_number;
-                            this.$refs.emailInput.value = data.email || ''; 
-                            this.$refs.addressInput.value = data.address;
-                            this.$refs.emergencyNameInput.value = data.emergency_contact_name || ''; 
-                            this.$refs.emergencyPhoneInput.value = data.emergency_contact_phone || '';
-                            
+                            if (resetFields) {
+                                this.$refs.nameInput.value = data.name; 
+                                this.$refs.phoneInput.value = data.phone_number;
+                                this.$refs.emailInput.value = data.email || ''; 
+                                this.$refs.addressInput.value = data.address;
+                                this.$refs.emergencyNameInput.value = data.emergency_contact_name || ''; 
+                                this.$refs.emergencyPhoneInput.value = data.emergency_contact_phone || '';
+                            }
                             this.customerExists = true; this.isNewCustomer = false;
                         } else {
                             if (resetFields) this.clearFields();
