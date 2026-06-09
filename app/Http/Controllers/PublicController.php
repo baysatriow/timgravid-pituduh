@@ -57,7 +57,15 @@ class PublicController extends Controller
         if (!$article->is_published) {
             abort(404);
         }
-        return view('landing.article', compact('article'));
+
+        // Get latest 5 articles excluding the current one
+        $latestArticles = HistoricalArticle::where('is_published', true)
+            ->where('id', '!=', $article->id)
+            ->latest()
+            ->take(5)
+            ->get();
+
+        return view('landing.article', compact('article', 'latestArticles'));
     }
 
     // API Peta (Untuk JS di Landing Page)
