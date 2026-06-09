@@ -78,7 +78,7 @@
                                     -- Input Data PJ Baru (Manual) --
                                 </div>
                                 
-                                <template x-for="c in filteredCustomers" :key="c.nik">
+                                <template x-for="c in filteredCustomers()" :key="c.nik">
                                     <div @click="selectCustomer(c.nik, c.name)" 
                                          class="px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer transition flex flex-col">
                                         <span class="font-bold text-slate-800" x-text="c.name"></span>
@@ -86,7 +86,7 @@
                                     </div>
                                 </template>
 
-                                <div x-show="filteredCustomers.length === 0" class="px-4 py-4 text-xs text-slate-400 italic text-center">
+                                <div x-show="filteredCustomers().length === 0" class="px-4 py-4 text-xs text-slate-400 italic text-center">
                                     Data tidak ditemukan.
                                 </div>
                             </div>
@@ -448,7 +448,7 @@
             pjSearchQuery: '',
             pjSelectedName: '-- Input Data PJ Baru (Manual) --',
 
-            get filteredCustomers() {
+            filteredCustomers() {
                 if (!this.pjSearchQuery) return this.customersList;
                 const q = this.pjSearchQuery.toLowerCase();
                 return this.customersList.filter(c => 
