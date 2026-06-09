@@ -175,7 +175,7 @@
                         <div id="leaflet-map" class="w-full h-[350px] rounded-lg z-10"></div>
                     </div>
 
-                    <div class="relative bg-white rounded-xl border border-primary/10 p-2 shadow-inner min-h-[400px]">
+                    <div class="relative bg-white rounded-xl border border-primary/10 p-2 shadow-inner max-h-[450px] overflow-y-auto">
                         <!-- Loading -->
                         <div id="map-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-white/90 z-20 hidden rounded-xl backdrop-blur-sm">
                             <div class="animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-accent mb-4"></div>
