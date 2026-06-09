@@ -62,6 +62,18 @@
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                    <!-- Dropdown Pilihan PJ Terdaftar -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Pilih Penanggung Jawab Terdaftar</label>
+                        <select @change="selectExistingCustomer($event.target.value)" class="block w-full px-4 py-3 border border-slate-300 rounded-lg bg-white cursor-pointer focus:ring-2 focus:ring-slate-500 text-sm">
+                            <option value="">-- Input Data PJ Baru (Manual) --</option>
+                            @foreach($customers as $c)
+                                <option value="{{ $c->nik }}" {{ old('pj_nik') == $c->nik ? 'selected' : '' }}>{{ $c->name }} ({{ $c->nik }})</option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-slate-400 mt-1">Pilih dari database jika penanggung jawab sudah pernah terdaftar, atau biarkan kosong untuk input manual.</p>
+                    </div>
+
                     <!-- NIK -->
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">Nomor Induk Kependudukan (NIK)</label>
@@ -362,7 +374,7 @@
                                 <p class="text-sm text-slate-600 font-medium">Klik untuk pilih file</p>
                                 <p id="file-name-preview" class="text-xs text-slate-500">PNG, JPG (Max 2MB)</p>
                             </div>
-                            <input type="file" id="proof_file" name="proof_file" class="sr-only" :disabled="!showProof">
+                            <input type="file" id="proof_file" name="proof_file" accept="image/png, image/jpeg, image/jpg" class="sr-only" :disabled="!showProof">
                         </label>
                     </div>
                 </div>
@@ -491,6 +503,21 @@
                 this.$refs.emailInput.value = ''; this.$refs.addressInput.value = ''; 
                 this.$refs.emergencyNameInput.value = ''; this.$refs.emergencyPhoneInput.value = ''; 
             },
+
+            selectExistingCustomer(nik) {
+                if (!nik) {
+                    this.customer.nik = '';
+                    this.$refs.nikInput.value = '';
+                    this.clearFields();
+                    this.customerExists = false;
+                    this.isNewCustomer = false;
+                    this.fetchBlocks();
+                } else {
+                    this.customer.nik = nik;
+                    this.$refs.nikInput.value = nik;
+                    this.checkCustomer(true);
+                }
+            },
             
             fetchBlocks() {
                 this.isLoading = true; this.blocks = []; this.selectedBlock = ''; this.customerHasGrave = false;
@@ -516,6 +543,24 @@
         if (fileInput) {
             fileInput.addEventListener('change', function() {
                 if(this.files.length > 0) {
+                    const file = this.files[0];
+                    const fileName = file.name;
+                    const fileExtension = fileName.split('.').pop().toLowerCase();
+                    const allowedExtensions = ['png', 'jpg', 'jpeg'];
+                    
+                    if (!allowedExtensions.includes(fileExtension)) {
+                        this.value = '';
+                        fileNamePreview.textContent = 'PNG, JPG (Max 2MB)';
+                        fileNamePreview.classList.remove('font-bold', 'text-emerald-600');
+                        Swal.fire({
+                            title: 'Format Berkas Salah!',
+                            text: 'Berkas yang dipilih harus berupa file gambar dengan format .png, .jpg, atau .jpeg.',
+                            icon: 'warning',
+                            confirmButtonText: 'Paham'
+                        });
+                        return;
+                    }
+                    
                     fileNamePreview.textContent = this.files[0].name;
                     fileNamePreview.classList.add('font-bold', 'text-emerald-600');
                 } else {
