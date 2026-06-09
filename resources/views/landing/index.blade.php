@@ -218,12 +218,7 @@
             <div class="flex flex-col md:flex-row justify-between items-center md:items-end mb-12 border-b-2 border-primary/10 pb-6 gap-4 text-center md:text-left">
                 <div>
                     <span class="text-accent font-bold tracking-widest uppercase text-xs mb-2 block">Arsip Digital</span>
-                    <div class="flex flex-col sm:flex-row items-center gap-4">
-                        <h2 class="text-3xl md:text-4xl font-bold text-primary font-serif">Jejak Sejarah</h2>
-                        <a href="{{ route('landing.history') }}" class="bg-accent hover:bg-[#a37f4b] text-white text-xs font-bold px-4 py-2 rounded-full transition-all shadow-md active:scale-95 transform hover:-translate-y-0.5">
-                            Lihat Semua Sejarah &rarr;
-                        </a>
-                    </div>
+                    <h2 class="text-3xl md:text-4xl font-bold text-primary font-serif">Jejak Sejarah</h2>
                 </div>
                 <div class="hidden md:block">
                     <p class="text-slate-400 text-sm italic">"Bangsa yang besar adalah bangsa yang menghargai jasa pahlawannya."</p>
@@ -267,6 +262,16 @@
                     </div>
                 @endforelse
             </div>
+
+            <!-- Tombol Lihat Semua Sejarah (Bottom) -->
+            @if(count($featuredArticles) > 0)
+                <div class="mt-12 text-center">
+                    <a href="{{ route('landing.history') }}" class="inline-flex items-center gap-2 bg-[#B48F58] hover:bg-[#a37f4b] text-white font-bold px-8 py-3.5 rounded-full transition-all shadow-md hover:shadow-lg active:scale-95 transform hover:-translate-y-0.5 text-sm">
+                        Lihat Semua Sejarah
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </a>
+                </div>
+            @endif
         </div>
     </section>
 @endsection
