@@ -63,6 +63,11 @@
     .badge-solid { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: bold; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
     .legend-box { width: 20px; height: 20px; border-radius: 6px; border-width: 2px; }
     .loading-overlay { position: absolute; inset: 0; background: rgba(255,255,255,0.85); backdrop-filter: blur(4px); z-index: 40; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+
+    /* SWAL2 overlay fix for Alpine modal */
+    .swal2-container {
+        z-index: 100000 !important;
+    }
 </style>
 
 <!-- MAIN ALPINE COMPONENT -->
@@ -167,6 +172,37 @@
 
         <!-- AREA KANAN (MAP) -->
         <div class="lg:col-span-3 space-y-6">
+            <!-- STATS CARDS BAR (5 Horizontal Cards) -->
+            @if($selectedLocation && isset($blocks))
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <!-- 1. Total Blok -->
+                    <div class="bg-gradient-to-br from-slate-50 to-slate-100/50 p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Total Blok</span>
+                        <span class="text-3xl font-bold text-slate-800 mt-2 font-serif">{{ count($blocks) }}</span>
+                    </div>
+                    <!-- 2. Tersedia -->
+                    <div class="bg-gradient-to-br from-emerald-50 to-emerald-100/30 p-4 rounded-2xl border border-emerald-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-extrabold text-emerald-600 uppercase tracking-wider">Tersedia</span>
+                        <span class="text-3xl font-bold text-emerald-700 mt-2 font-serif">{{ $blocks->where('status', 'available')->count() }}</span>
+                    </div>
+                    <!-- 3. Dipesan -->
+                    <div class="bg-gradient-to-br from-amber-50 to-amber-100/30 p-4 rounded-2xl border border-amber-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-extrabold text-amber-600 uppercase tracking-wider">Dipesan</span>
+                        <span class="text-3xl font-bold text-amber-700 mt-2 font-serif">{{ $blocks->where('status', 'reserved')->count() }}</span>
+                    </div>
+                    <!-- 4. Terisi -->
+                    <div class="bg-gradient-to-br from-slate-100 to-slate-200/50 p-4 rounded-2xl border border-slate-300 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Terisi (1 & 2)</span>
+                        <span class="text-3xl font-bold text-slate-700 mt-2 font-serif">{{ $blocks->whereIn('status', ['occupied_1', 'occupied_2'])->count() }}</span>
+                    </div>
+                    <!-- 5. Penuh -->
+                    <div class="bg-gradient-to-br from-rose-50 to-rose-100/30 p-4 rounded-2xl border border-rose-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-extrabold text-rose-600 uppercase tracking-wider">Penuh / Closed</span>
+                        <span class="text-3xl font-bold text-rose-700 mt-2 font-serif">{{ $blocks->where('status', 'occupied_3')->count() }}</span>
+                    </div>
+                </div>
+            @endif
+
             @if($selectedLocation && $selectedLocation->latitude && $selectedLocation->longitude)
                 <!-- Leaflet GIS Map -->
                 <div class="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
