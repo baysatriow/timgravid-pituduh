@@ -218,7 +218,12 @@
             <div class="flex flex-col md:flex-row justify-between items-center md:items-end mb-12 border-b-2 border-primary/10 pb-6 gap-4 text-center md:text-left">
                 <div>
                     <span class="text-accent font-bold tracking-widest uppercase text-xs mb-2 block">Arsip Digital</span>
-                    <h2 class="text-3xl md:text-4xl font-bold text-primary font-serif">Jejak Sejarah</h2>
+                    <div class="flex flex-col sm:flex-row items-center gap-4">
+                        <h2 class="text-3xl md:text-4xl font-bold text-primary font-serif">Jejak Sejarah</h2>
+                        <a href="{{ route('landing.history') }}" class="bg-accent hover:bg-[#a37f4b] text-white text-xs font-bold px-4 py-2 rounded-full transition-all shadow-md active:scale-95 transform hover:-translate-y-0.5">
+                            Lihat Semua Sejarah &rarr;
+                        </a>
+                    </div>
                 </div>
                 <div class="hidden md:block">
                     <p class="text-slate-400 text-sm italic">"Bangsa yang besar adalah bangsa yang menghargai jasa pahlawannya."</p>
@@ -229,16 +234,13 @@
                 @forelse($featuredArticles as $article)
                     <article class="group bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-500 border border-slate-100 overflow-hidden flex flex-col h-full transform hover:-translate-y-2">
                         <!-- Gambar -->
-                        <div class="h-56 overflow-hidden relative">
-                            <div class="absolute inset-0 bg-primary/40 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 flex items-center justify-center">
-                                <span class="text-white border-2 border-white px-6 py-2 rounded-full text-sm font-bold tracking-wide transform translate-y-4 group-hover:translate-y-0 transition duration-500">Baca Artikel</span>
-                            </div>
+                        <a href="{{ route('article.show', $article->id) }}" class="block h-56 overflow-hidden relative">
                             <!-- Panggil Gambar -->
                             <img src="{{ $article->full_image_url }}" 
                                  alt="{{ $article->title }}" 
                                  class="w-full h-full object-cover transform group-hover:scale-110 transition duration-700"
                                  onerror="this.src='https://via.placeholder.com/400x300?text=No+Image'">
-                        </div>
+                        </a>
                         
                         <!-- Konten -->
                         <div class="p-6 md:p-8 flex-1 flex flex-col relative">

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\GraveBlock;
 use App\Models\HistoricalArticle;
 use App\Models\Location;
+use App\Models\ArticleCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
@@ -127,7 +128,8 @@ class MasterDataController extends Controller
 
     public function articleCreate()
     {
-        return view('admin.master.articles.create');
+        $categories = ArticleCategory::orderBy('name')->get();
+        return view('admin.master.articles.create', compact('categories'));
     }
 
 public function articleStore(Request $request)
@@ -215,7 +217,8 @@ public function articleStore(Request $request)
 
     public function articleEdit(HistoricalArticle $article)
     {
-        return view('admin.master.articles.edit', compact('article'));
+        $categories = ArticleCategory::orderBy('name')->get();
+        return view('admin.master.articles.edit', compact('article', 'categories'));
     }
 
     public function articleDestroy(HistoricalArticle $article)
@@ -228,5 +231,97 @@ public function articleStore(Request $request)
         
         $article->delete();
         return back()->with('success', 'Artikel berhasil dihapus.');
+    }
+
+    // =====================================================================
+    // 3. MANAJEMEN KATEGORI ARTIKEL
+    // =====================================================================
+
+    public function categoryIndex()
+    {
+        $categories = ArticleCategory::orderBy('name')->get();
+        
+        // Count articles per category
+        $categoryCounts = HistoricalArticle::select('category', \DB::raw('count(*) as count'))
+            ->groupBy('category')
+            ->pluck('count', 'category');
+
+        foreach ($categories as $cat) {
+            $cat->articles_count = $categoryCounts[$cat->name] ?? 0;
+        }
+
+        return view('admin.master.categories.index', compact('categories'));
+    }
+
+    public function categoryStore(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255|unique:article_categories,name',
+        ]);
+
+        $newCategory = ArticleCategory::create([
+            'name' => $validated['name'],
+            'slug' => Str::slug($validated['name']),
+        ]);
+
+        \App\Models\ActivityLog::log('CATEGORY_CREATE', "Created article category '{$newCategory->name}'.");
+
+        return back()->with('success', 'Kategori baru berhasil ditambahkan.');
+    }
+
+    public function categoryUpdate(Request $request, ArticleCategory $category)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255|unique:article_categories,name,' . $category->id,
+        ]);
+
+        $oldName = $category->name;
+        $category->update([
+            'name' => $validated['name'],
+            'slug' => Str::slug($validated['name']),
+        ]);
+
+        // Update existing articles with this category
+        if ($oldName !== $category->name) {
+            HistoricalArticle::where('category', $oldName)->update(['category' => $category->name]);
+        }
+
+        \App\Models\ActivityLog::log('CATEGORY_UPDATE', "Updated article category '{$oldName}' to '{$category->name}'.");
+
+        return back()->with('success', 'Kategori berhasil diperbarui.');
+    }
+
+    public function categoryDestroy(Request $request, ArticleCategory $category)
+    {
+        $articleCount = HistoricalArticle::where('category', $category->name)->count();
+
+        if ($articleCount > 0) {
+            $request->validate([
+                'delete_action' => 'required|in:delete_all,move',
+                'target_category' => 'required_if:delete_action,move|exists:article_categories,name',
+            ]);
+
+            if ($request->delete_action === 'delete_all') {
+                // Hapus semua konten dengan kategori terkait
+                $articlesToDelete = HistoricalArticle::where('category', $category->name)->get();
+                foreach ($articlesToDelete as $art) {
+                    if ($art->image && Storage::disk('public')->exists($art->image)) {
+                        Storage::disk('public')->delete($art->image);
+                    }
+                    $art->delete();
+                }
+                \App\Models\ActivityLog::log('CATEGORY_DELETE_ALL_CONTENT', "Deleted category '{$category->name}' and all its {$articleCount} articles.");
+            } else {
+                // Pindahkan ke kategori lain
+                HistoricalArticle::where('category', $category->name)->update(['category' => $request->target_category]);
+                \App\Models\ActivityLog::log('CATEGORY_DELETE_MOVE_CONTENT', "Deleted category '{$category->name}' and moved articles to '{$request->target_category}'.");
+            }
+        } else {
+            \App\Models\ActivityLog::log('CATEGORY_DELETE', "Deleted category '{$category->name}'.");
+        }
+
+        $category->delete();
+
+        return back()->with('success', 'Kategori berhasil dihapus.');
     }
 }

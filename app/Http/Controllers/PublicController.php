@@ -24,6 +24,33 @@ class PublicController extends Controller
         return view('landing.index', compact('locations', 'featuredArticles'));
     }
 
+    public function historyIndex(Request $request): View
+    {
+        $query = HistoricalArticle::where('is_published', true)->latest();
+
+        // Search filter
+        if ($request->filled('search')) {
+            $search = $request->query('search');
+            $query->where(function($q) use ($search) {
+                $q->where('title', 'like', '%' . $search . '%')
+                  ->orWhere('content', 'like', '%' . $search . '%')
+                  ->orWhere('summary', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Category filter
+        if ($request->filled('category')) {
+            $query->where('category', $request->query('category'));
+        }
+
+        $articles = $query->paginate(6);
+        
+        // Load categories dynamically from ArticleCategory
+        $categories = \App\Models\ArticleCategory::orderBy('name')->get();
+
+        return view('landing.history', compact('articles', 'categories'));
+    }
+
     public function showArticle(HistoricalArticle $article): View
     {
         // Cegah akses artikel draft via URL langsung
