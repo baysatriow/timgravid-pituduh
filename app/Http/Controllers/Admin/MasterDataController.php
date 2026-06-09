@@ -49,12 +49,14 @@ class MasterDataController extends Controller
             'location_code' => 'required|exists:locations,code',
         ]);
 
-        GraveBlock::create([
+        $block = GraveBlock::create([
             'id' => strtoupper($request->id), // Paksa huruf besar
             'location_code' => $request->location_code,
             'status' => 'available', // Default status: Tersedia
             'last_burial_date' => null
         ]);
+
+        \App\Models\ActivityLog::log('BLOCK_CREATE', "Created block " . strtoupper($request->id) . " at TPU {$request->location_code}.");
 
         return back()->with('success', 'Blok makam baru berhasil ditambahkan.');
     }
@@ -72,6 +74,8 @@ class MasterDataController extends Controller
             'status' => $request->status
         ]);
 
+        \App\Models\ActivityLog::log('BLOCK_STATUS_UPDATE', "Updated status of block {$block->id} to '" . strtoupper($request->status) . "'.");
+
         return back()->with('success', 'Status blok berhasil diperbarui.');
     }
 
@@ -82,6 +86,7 @@ class MasterDataController extends Controller
     {
         try {
             // Blok hanya bisa dihapus jika tidak terikat relasi (optional, tergantung setting database)
+            \App\Models\ActivityLog::log('BLOCK_DELETE', "Deleted block {$block->id}.");
             $block->delete();
             return back()->with('success', 'Blok makam berhasil dihapus.');
         } catch (\Exception $e) {
@@ -103,6 +108,8 @@ class MasterDataController extends Controller
             'latitude' => $request->latitude,
             'longitude' => $request->longitude,
         ]);
+
+        \App\Models\ActivityLog::log('COORDINATE_UPDATE', "Updated coordinates for TPU {$location->name} (Lat: {$request->latitude}, Lng: {$request->longitude}).");
 
         return back()->with('success', 'Koordinat lokasi ' . $location->name . ' berhasil diperbarui.');
     }
@@ -147,7 +154,7 @@ public function articleStore(Request $request)
             $path = $file->storeAs('images', $fileName, 'public'); 
         }
 
-        HistoricalArticle::create([
+        $newArticle = HistoricalArticle::create([
             'title' => $validated['title'],
             'slug' => Str::slug($validated['title']),
             'summary' => Str::limit(strip_tags($validated['content']), 150),
@@ -157,6 +164,8 @@ public function articleStore(Request $request)
             'is_published' => true,
             'is_featured' => $request->has('is_featured'),
         ]);
+
+        \App\Models\ActivityLog::log('ARTICLE_CREATE', "Created historical article '{$newArticle->title}' under category '{$newArticle->category}'.");
 
         return redirect()->route('articles.index')->with('success', 'Artikel berhasil diterbitkan.');
     }
@@ -199,6 +208,8 @@ public function articleStore(Request $request)
             'is_featured' => $request->has('is_featured'),
         ]);
 
+        \App\Models\ActivityLog::log('ARTICLE_UPDATE', "Updated historical article '{$article->title}' (ID: {$article->id}).");
+
         return redirect()->route('articles.index')->with('success', 'Artikel berhasil diperbarui.');
     }
 
@@ -212,6 +223,9 @@ public function articleStore(Request $request)
         if ($article->image && Storage::disk('public')->exists($article->image)) {
             Storage::disk('public')->delete($article->image);
         }
+        
+        \App\Models\ActivityLog::log('ARTICLE_DELETE', "Deleted historical article '{$article->title}' (ID: {$article->id}).");
+        
         $article->delete();
         return back()->with('success', 'Artikel berhasil dihapus.');
     }
