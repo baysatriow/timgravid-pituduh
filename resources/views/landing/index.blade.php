@@ -265,7 +265,7 @@
 
             <!-- Tombol Lihat Semua Sejarah (Bottom) -->
             @if(count($featuredArticles) > 0)
-                <div class="mt-12 text-center">
+                <div class="mt-20 text-center">
                     <a href="{{ route('landing.history') }}" class="inline-flex items-center gap-2 bg-[#B48F58] hover:bg-[#a37f4b] text-white font-bold px-8 py-3.5 rounded-full transition-all shadow-md hover:shadow-lg active:scale-95 transform hover:-translate-y-0.5 text-sm">
                         Lihat Semua Sejarah
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
