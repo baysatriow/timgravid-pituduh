@@ -371,7 +371,7 @@
 
         <div class="flex justify-end gap-4 mt-10 pt-6 border-t border-slate-200 pb-10">
             <a href="{{ route('orders.index') }}" class="px-6 py-3 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</a>
-            <button type="submit" class="px-8 py-3 rounded-xl text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 transition shadow-lg transform hover:-translate-y-0.5">
+            <button type="submit" data-confirm="Apakah Anda yakin data pemesanan makam sudah benar?" data-confirm-title="Konfirmasi Pemesanan Makam" class="px-8 py-3 rounded-xl text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 transition shadow-lg transform hover:-translate-y-0.5">
                 Buat Pesanan
             </button>
         </div>
