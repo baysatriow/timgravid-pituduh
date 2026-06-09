@@ -210,7 +210,7 @@
                 </div>
             @endif
 
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[600px] relative p-1 overflow-hidden">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm max-h-[600px] overflow-y-auto relative p-2">
                 
                 <!-- Loading Animation -->
                 <div x-show="isLoading" class="loading-overlay" x-transition.opacity>
