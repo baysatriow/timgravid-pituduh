@@ -63,11 +63,6 @@
     .badge-solid { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: bold; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
     .legend-box { width: 20px; height: 20px; border-radius: 6px; border-width: 2px; }
     .loading-overlay { position: absolute; inset: 0; background: rgba(255,255,255,0.85); backdrop-filter: blur(4px); z-index: 40; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-
-    /* SWAL2 overlay fix for Alpine modal */
-    .swal2-container {
-        z-index: 100000 !important;
-    }
 </style>
 
 <!-- MAIN ALPINE COMPONENT -->
