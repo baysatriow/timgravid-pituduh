@@ -7,6 +7,14 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+<style>
+    .map-block.status-selected {
+        background: #3D614C !important;
+        color: #ffffff !important;
+        border-color: #B48F58 !important;
+    }
+</style>
+
 {{-- 
     CATATAN: 
     Variable $theme dihapus dari class CSS tombol submit 
@@ -303,7 +311,7 @@
                                     <template x-if="!isLoading && blocks.length === 0"><div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400"><p>Pilih lokasi untuk menampilkan peta.</p></div></template>
                                     <template x-for="block in blocks" :key="block.id">
                                         <div @click="block.is_clickable ? selectBlock(block.id) : null" 
-                                             :class="{ 'status-available': block.map_status === 'available', 'status-reserved': block.map_status === 'owned', 'status-occupied': block.map_status === 'occupied', 'border-4 border-slate-500 ring-4 ring-slate-200 scale-110 z-10 shadow-xl': selectedBlock === block.id, 'cursor-pointer hover:-translate-y-1 hover:shadow-lg': block.is_clickable, 'cursor-not-allowed opacity-60': !block.is_clickable }" 
+                                             :class="{ 'status-available': block.map_status === 'available', 'status-reserved': block.map_status === 'owned', 'status-occupied': block.map_status === 'occupied', 'status-selected border-4 border-[#B48F58] ring-4 ring-emerald-100 scale-110 z-10 shadow-xl': selectedBlock === block.id, 'cursor-pointer hover:-translate-y-1 hover:shadow-lg': block.is_clickable, 'cursor-not-allowed opacity-60': !block.is_clickable }" 
                                              class="map-block relative transition-all duration-200" :title="block.id">
                                              <span x-text="block.id"></span>
                                         </div>

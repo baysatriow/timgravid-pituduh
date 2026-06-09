@@ -170,6 +170,25 @@
 
                 <!-- Area Peta Grid & Leaflet -->
                 <div class="lg:col-span-3 space-y-6">
+                    <!-- TPU STATS CARDS -->
+                    <div id="tpu-stats-container" class="grid grid-cols-3 gap-4 hidden">
+                        <!-- Total -->
+                        <div class="bg-slate-100 p-4 rounded-xl border border-slate-200 text-center shadow-sm">
+                            <span class="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider block">Total Blok</span>
+                            <span id="stat-total" class="text-lg md:text-2xl font-bold text-slate-800">0</span>
+                        </div>
+                        <!-- Tersedia -->
+                        <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 text-center shadow-sm">
+                            <span class="text-[10px] md:text-xs font-bold text-emerald-600 uppercase tracking-wider block">Tersedia</span>
+                            <span id="stat-available" class="text-lg md:text-2xl font-bold text-emerald-700">0</span>
+                        </div>
+                        <!-- Terisi / Penuh -->
+                        <div class="bg-slate-100 p-4 rounded-xl border border-slate-300 text-center shadow-sm">
+                            <span class="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider block">Terisi / Penuh</span>
+                            <span id="stat-occupied" class="text-lg md:text-2xl font-bold text-slate-700">0</span>
+                        </div>
+                    </div>
+
                     <!-- Leaflet GIS Map -->
                     <div class="bg-white rounded-xl border border-primary/10 p-2 shadow-sm">
                         <div id="leaflet-map" class="w-full h-[350px] rounded-lg z-10"></div>

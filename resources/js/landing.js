@@ -68,6 +68,23 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch(`/api/block-status?location=${locationCode}`)
                 .then(response => response.json())
                 .then(data => {
+                    // Update stats
+                    const total = data.length;
+                    const available = data.filter(b => b.status === 'available').length;
+                    const occupied = total - available;
+
+                    const statsContainer = document.getElementById('tpu-stats-container');
+                    const statTotal = document.getElementById('stat-total');
+                    const statAvailable = document.getElementById('stat-available');
+                    const statOccupied = document.getElementById('stat-occupied');
+
+                    if (statsContainer && statTotal && statAvailable && statOccupied) {
+                        statTotal.innerText = total;
+                        statAvailable.innerText = available;
+                        statOccupied.innerText = occupied;
+                        statsContainer.classList.remove('hidden');
+                    }
+
                     renderMap(data);
                 })
                 .catch(error => {
