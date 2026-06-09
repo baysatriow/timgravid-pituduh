@@ -45,14 +45,53 @@
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                     <!-- Dropdown Pilihan PJ Terdaftar -->
-                    <div class="md:col-span-2">
+                    <div class="md:col-span-2 relative" @click.away="pjDropdownOpen = false">
                         <label class="block text-sm font-bold text-slate-700 mb-1">Pilih Penanggung Jawab Terdaftar</label>
-                        <select @change="selectExistingCustomer($event.target.value)" class="block w-full px-4 py-3 border border-slate-300 rounded-lg bg-white cursor-pointer focus:ring-2 focus:ring-slate-500 text-sm">
-                            <option value="">-- Input Data PJ Baru (Manual) --</option>
-                            @foreach($customers as $c)
-                                <option value="{{ $c->nik }}" {{ old('pj_nik') == $c->nik ? 'selected' : '' }}>{{ $c->name }} ({{ $c->nik }})</option>
-                            @endforeach
-                        </select>
+                        
+                        <!-- Toggle Button -->
+                        <div @click="pjDropdownOpen = !pjDropdownOpen" 
+                             class="flex justify-between items-center w-full px-4 py-3 border border-slate-300 rounded-lg bg-white cursor-pointer hover:border-slate-400 focus-within:ring-2 focus-within:ring-slate-500 text-sm transition">
+                            <span class="font-medium text-slate-800" x-text="pjSelectedName"></span>
+                            <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+
+                        <!-- Dropdown Panel -->
+                        <div x-show="pjDropdownOpen" 
+                             x-transition
+                             class="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden" 
+                             style="display: none;">
+                            
+                            <!-- Search Input inside dropdown -->
+                            <div class="p-3 border-b border-slate-100 bg-slate-50">
+                                <input type="text" 
+                                       x-model="pjSearchQuery" 
+                                       @click.stop 
+                                       placeholder="Cari nama atau NIK..." 
+                                       class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-slate-500 focus:border-slate-500 bg-white">
+                            </div>
+
+                            <!-- List -->
+                            <div class="max-h-60 overflow-y-auto divide-y divide-slate-150">
+                                <!-- Option Manual Input -->
+                                <div @click="selectCustomer('', '')" 
+                                     class="px-4 py-3 text-xs font-bold text-rose-600 hover:bg-slate-50 cursor-pointer transition">
+                                    -- Input Data PJ Baru (Manual) --
+                                </div>
+                                
+                                <template x-for="c in filteredCustomers" :key="c.nik">
+                                    <div @click="selectCustomer(c.nik, c.name)" 
+                                         class="px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer transition flex flex-col">
+                                        <span class="font-bold text-slate-800" x-text="c.name"></span>
+                                        <span class="text-xs text-slate-400 font-mono mt-0.5" x-text="c.nik"></span>
+                                    </div>
+                                </template>
+
+                                <div x-show="filteredCustomers.length === 0" class="px-4 py-4 text-xs text-slate-400 italic text-center">
+                                    Data tidak ditemukan.
+                                </div>
+                            </div>
+                        </div>
+
                         <p class="text-xs text-slate-400 mt-1">Pilih dari database jika penanggung jawab sudah pernah terdaftar, atau biarkan kosong untuk input manual.</p>
                     </div>
 
@@ -234,12 +273,31 @@
                             </div>
                         </div>
                         <div class="lg:col-span-3 space-y-6">
+                            <!-- TPU STATS CARDS -->
+                            <div x-show="selectedLocation && blocks.length > 0" class="grid grid-cols-3 gap-4" x-transition style="display: none;">
+                                <!-- Total -->
+                                <div class="bg-slate-100/80 p-3 rounded-lg border border-slate-200 text-center">
+                                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Total Blok</span>
+                                    <span class="text-xl font-bold text-slate-800" x-text="blocks.length"></span>
+                                </div>
+                                <!-- Tersedia -->
+                                <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-250 text-center">
+                                    <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">Tersedia</span>
+                                    <span class="text-xl font-bold text-emerald-700" x-text="blocks.filter(b => b.map_status === 'available').length"></span>
+                                </div>
+                                <!-- Terisi / Penuh -->
+                                <div class="bg-slate-100 p-3 rounded-lg border border-slate-300 text-center">
+                                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Terisi / Penuh</span>
+                                    <span class="text-xl font-bold text-slate-700" x-text="blocks.filter(b => b.map_status === 'occupied' || b.map_status === 'owned').length"></span>
+                                </div>
+                            </div>
+
                             <!-- Leaflet GIS Map -->
                             <div class="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
                                 <div id="leaflet-map" class="w-full h-[300px] rounded-lg z-10"></div>
                             </div>
 
-                            <div class="relative min-h-[400px] bg-slate-50 rounded-xl border border-slate-200 p-1">
+                            <div class="relative max-h-[400px] overflow-y-auto bg-slate-50 rounded-xl border border-slate-200 p-2">
                                 <div x-show="isLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm z-20 rounded-xl"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-600"></div><p class="mt-3 text-sm text-slate-500 font-bold">Memuat peta...</p></div>
                                 <div id="map-container" class="map-grid-container h-full">
                                     <template x-if="!isLoading && blocks.length === 0"><div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400"><p>Pilih lokasi untuk menampilkan peta.</p></div></template>
@@ -384,7 +442,44 @@
             currentMarker: null,
             currentCircle: null,
 
+            // Searchable Dropdown Properties
+            customersList: @json($customers->map(fn($c) => ['name' => $c->name, 'nik' => $c->nik])),
+            pjDropdownOpen: false,
+            pjSearchQuery: '',
+            pjSelectedName: '-- Input Data PJ Baru (Manual) --',
+
+            get filteredCustomers() {
+                if (!this.pjSearchQuery) return this.customersList;
+                const q = this.pjSearchQuery.toLowerCase();
+                return this.customersList.filter(c => 
+                    c.name.toLowerCase().includes(q) || 
+                    c.nik.includes(q)
+                );
+            },
+
+            selectCustomer(nik, name) {
+                this.pjSelectedName = name ? `${name} (${nik})` : '-- Input Data PJ Baru (Manual) --';
+                this.pjDropdownOpen = false;
+                this.pjSearchQuery = '';
+                this.selectExistingCustomer(nik);
+            },
+
             init() { 
+                this.$watch('customer.nik', (value) => {
+                    if (!value) {
+                        this.pjSelectedName = '-- Input Data PJ Baru (Manual) --';
+                    } else {
+                        const found = this.customersList.find(c => c.nik === value);
+                        this.pjSelectedName = found ? `${found.name} (${found.nik})` : '-- Input Data PJ Baru (Manual) --';
+                    }
+                });
+
+                // Set initial name if any
+                const initNik = '{{ old("pj_nik") }}';
+                if (initNik) {
+                    const found = this.customersList.find(c => c.nik === initNik);
+                    if (found) this.pjSelectedName = `${found.name} (${found.nik})`;
+                } 
                 let hasOldName = '{{ old("pj_name") }}' !== '';
                 if (this.$refs.nikInput.value.length === 16) { 
                     this.customer.nik = this.$refs.nikInput.value; 
