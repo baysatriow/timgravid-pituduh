@@ -148,6 +148,12 @@
                         </div>
                     </div>
 
+                    <!-- Penanda Pintu Masuk & Fasilitas -->
+                    <div id="public-landmarks-card" class="bg-white p-6 rounded-xl border border-primary/10 shadow-lg hidden">
+                        <h4 class="text-sm font-bold text-primary mb-3 uppercase tracking-wide border-b border-primary/10 pb-2">Pintu Masuk &amp; Patokan</h4>
+                        <div id="public-landmarks-list" class="space-y-2"></div>
+                    </div>
+
                     <!-- Legenda Status (Update Warna Pastel) -->
                     <div class="bg-white p-6 rounded-xl border border-primary/10 shadow-lg">
                         <h4 class="text-sm font-bold text-primary mb-4 uppercase tracking-wide border-b border-primary/10 pb-2">Keterangan Status</h4>
@@ -189,9 +195,32 @@
                         </div>
                     </div>
 
-                    <!-- Leaflet GIS Map -->
-                    <div class="bg-white rounded-xl border border-primary/10 p-2 shadow-sm">
-                        <div id="leaflet-map" class="w-full h-[350px] rounded-lg z-10"></div>
+                    <!-- Leaflet Drone GIS Map -->
+                    <div id="public-map-shell" class="bg-white rounded-xl border border-primary/10 shadow-sm overflow-hidden">
+                        <div class="p-3 sm:p-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="public-block-search" placeholder="Cari kode blok (mis. KA-001)..." class="w-48 sm:w-56 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary" />
+                                <select id="public-status-filter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                                    <option value="all">Semua Status</option>
+                                    <option value="available">Tersedia</option>
+                                    <option value="reserved">Dipesan</option>
+                                    <option value="occupied">Terisi</option>
+                                </select>
+                                <select id="public-basemap-select" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                                    <option value="satellite">Satelit</option>
+                                    <option value="street">Peta Jalan</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label id="public-opacity-wrap" class="hidden inline-flex items-center gap-1.5 text-xs text-slate-600">
+                                    <span class="font-semibold">Drone:</span>
+                                    <input type="range" id="public-drone-opacity" min="0" max="100" value="95" class="w-20 accent-[#274636] cursor-pointer" />
+                                </label>
+                                <button type="button" id="public-btn-fit" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Fokus Area</button>
+                                <button type="button" id="public-btn-fullscreen" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Layar Penuh</button>
+                            </div>
+                        </div>
+                        <div id="leaflet-map" class="w-full h-[420px] z-10"></div>
                     </div>
 
                     <div class="relative bg-white rounded-xl border border-primary/10 p-2 shadow-inner max-h-[450px] overflow-y-auto">

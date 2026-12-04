@@ -1,76 +1,269 @@
-document.addEventListener('DOMContentLoaded', function() {
-    
-    // --- 1. LOGIKA PETA INTERAKTIF & GIS LEAFLET ---
+import {
+    BLOCK_STATUS_STYLES,
+    LANDMARK_STYLES,
+    createBaseLayers,
+    createBlockDivIcon,
+    createLandmarkDivIcon,
+    escapeHtml,
+    googleMapsDirectionsUrl,
+} from './map-helpers';
+
+document.addEventListener('DOMContentLoaded', function () {
+    // --- 1. LOGIKA PETA DRONE INTERAKTIF & GIS LEAFLET ---
     const locationSelect = document.getElementById('location-select');
     const mapContainer = document.getElementById('map-container');
     const loadingOverlay = document.getElementById('map-loading');
     const mapDiv = document.getElementById('leaflet-map');
+    const mapShell = document.getElementById('public-map-shell');
+    const searchInput = document.getElementById('public-block-search');
+    const statusFilter = document.getElementById('public-status-filter');
+    const basemapSelect = document.getElementById('public-basemap-select');
+    const opacityWrap = document.getElementById('public-opacity-wrap');
+    const opacitySlider = document.getElementById('public-drone-opacity');
+    const fitBtn = document.getElementById('public-btn-fit');
+    const fullscreenBtn = document.getElementById('public-btn-fullscreen');
+    const landmarksCard = document.getElementById('public-landmarks-card');
+    const landmarksList = document.getElementById('public-landmarks-list');
 
-    if(locationSelect && mapContainer && mapDiv) {
-        
-        // Initialize Leaflet Map dynamically
-        let defaultCenter = [-6.9255, 107.6033]; // Fallback to KA
+    if (locationSelect && mapContainer && mapDiv && typeof window.L !== 'undefined') {
+        const L = window.L;
+        let defaultCenter = [-6.9225937, 107.6016502];
         const selectedOption = locationSelect.options[locationSelect.selectedIndex];
         if (selectedOption) {
             const lat = parseFloat(selectedOption.getAttribute('data-lat'));
             const lng = parseFloat(selectedOption.getAttribute('data-lng'));
-            if (!isNaN(lat) && !isNaN(lng)) {
+            if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
                 defaultCenter = [lat, lng];
             }
         }
 
-        const map = L.map('leaflet-map').setView(defaultCenter, 16);
-        
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '© OpenStreetMap contributors'
-        }).addTo(map);
+        const map = L.map('leaflet-map', {
+            center: defaultCenter,
+            zoom: 19,
+            maxZoom: 22,
+        });
 
-        let currentMarker = null;
-        let currentCircle = null;
+        const baseLayers = createBaseLayers(L);
+        let currentBase = baseLayers.satellite.addTo(map);
+        let droneOverlay = null;
+        let fallbackMarker = null;
+        let fallbackCircle = null;
+        let currentBounds = null;
+        let currentLocation = null;
+        let currentBlocks = [];
+        let currentLandmarks = [];
+        let activeFilter = 'all';
+        let searchTerm = '';
 
-        function updateGISMap(locationCode) {
-            const activeOption = locationSelect.options[locationSelect.selectedIndex];
-            if (!activeOption) return;
+        const blockLayer = L.layerGroup().addTo(map);
+        const landmarkLayer = L.layerGroup().addTo(map);
+        const blockMarkers = new Map();
 
-            const lat = parseFloat(activeOption.getAttribute('data-lat'));
-            const lng = parseFloat(activeOption.getAttribute('data-lng'));
+        function matchesStatus(block) {
+            if (activeFilter === 'all') return true;
+            if (activeFilter === 'occupied') return block.status !== 'available' && block.status !== 'reserved';
+            return block.status === activeFilter;
+        }
 
-            if (!isNaN(lat) && !isNaN(lng) && map) {
-                const latLng = [lat, lng];
-                map.flyTo(latLng, 16);
-                
-                if (currentMarker) map.removeLayer(currentMarker);
-                if (currentCircle) map.removeLayer(currentCircle);
-                
-                const tpuName = activeOption.text || 'Makam';
+        function matchesSearch(block) {
+            if (!searchTerm) return true;
+            return block.id.toLowerCase().includes(searchTerm) || (block.zone || '').toLowerCase().includes(searchTerm);
+        }
 
-                currentMarker = L.marker(latLng).addTo(map)
-                    .bindPopup(`<b>TPU ${tpuName}</b><br>Batas estimasi wilayah makam.`)
-                    .openPopup();
-                
-                currentCircle = L.circle(latLng, {
+        function renderDroneLayer(loc) {
+            if (droneOverlay) {
+                map.removeLayer(droneOverlay);
+                droneOverlay = null;
+            }
+            if (fallbackMarker) {
+                map.removeLayer(fallbackMarker);
+                fallbackMarker = null;
+            }
+            if (fallbackCircle) {
+                map.removeLayer(fallbackCircle);
+                fallbackCircle = null;
+            }
+
+            currentBounds = Array.isArray(loc?.map_bounds) ? loc.map_bounds : null;
+
+            if (loc?.map_type === 'overlay' && loc?.map_image_url && currentBounds) {
+                const defaultOpacity = typeof loc.map_default_opacity === 'number' ? loc.map_default_opacity : 0.95;
+                if (opacitySlider) opacitySlider.value = String(Math.round(defaultOpacity * 100));
+                opacityWrap?.classList.remove('hidden');
+
+                droneOverlay = L.imageOverlay(loc.map_image_url, currentBounds, {
+                    opacity: defaultOpacity,
+                    interactive: false,
+                    zIndex: 200,
+                }).addTo(map);
+
+                map.fitBounds(currentBounds, { padding: [16, 16], maxZoom: 20 });
+            } else if (loc?.latitude && loc?.longitude) {
+                opacityWrap?.classList.add('hidden');
+                const latLng = [loc.latitude, loc.longitude];
+                map.flyTo(latLng, 17);
+                fallbackMarker = L.marker(latLng)
+                    .addTo(map)
+                    .bindPopup(`<b>TPU ${escapeHtml(loc.name)}</b><br><a href="${googleMapsDirectionsUrl(loc.latitude, loc.longitude)}" target="_blank" rel="noopener">Buka di Google Maps</a>`);
+                fallbackCircle = L.circle(latLng, {
                     color: '#3D614C',
                     fillColor: '#3D614C',
                     fillOpacity: 0.15,
-                    radius: 120
+                    radius: 80,
                 }).addTo(map);
             }
         }
 
+        function renderLandmarks(landmarks) {
+            landmarkLayer.clearLayers();
+            if (landmarksList) landmarksList.innerHTML = '';
+
+            if (!Array.isArray(landmarks) || landmarks.length === 0) {
+                landmarksCard?.classList.add('hidden');
+                return;
+            }
+
+            landmarksCard?.classList.remove('hidden');
+
+            landmarks.forEach((lm) => {
+                const style = LANDMARK_STYLES[lm.type] || LANDMARK_STYLES.landmark;
+                const marker = L.marker([lm.latitude, lm.longitude], {
+                    icon: createLandmarkDivIcon(L, lm),
+                    zIndexOffset: 600,
+                }).addTo(landmarkLayer);
+
+                marker.bindPopup(`
+                    <div style="min-width:190px;font-family:Inter,sans-serif;">
+                        <div style="font-size:11px;font-weight:700;color:${style.bg};text-transform:uppercase;">${style.emoji} ${escapeHtml(style.label)}</div>
+                        <div style="font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;">${escapeHtml(lm.name)}</div>
+                        ${lm.description ? `<p style="font-size:12px;color:#475569;margin:6px 0 0;">${escapeHtml(lm.description)}</p>` : ''}
+                        <div style="margin-top:10px;">
+                            <a href="${googleMapsDirectionsUrl(lm.latitude, lm.longitude)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:8px;background:#274636;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Buka Rute Google Maps</a>
+                        </div>
+                    </div>
+                `);
+
+                if (landmarksList) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'w-full flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-200 text-left transition cursor-pointer';
+                    btn.innerHTML = `
+                        <span class="flex items-center gap-2 min-w-0">
+                            <span class="text-base shrink-0">${style.emoji}</span>
+                            <span class="min-w-0">
+                                <span class="block text-xs font-bold text-slate-800 truncate">${escapeHtml(lm.name)}</span>
+                                <span class="block text-[10px] text-slate-500">${escapeHtml(style.label)}</span>
+                            </span>
+                        </span>
+                        <span class="text-[10px] font-bold text-[#274636] shrink-0">Lihat →</span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        mapDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        map.flyTo([lm.latitude, lm.longitude], 21, { duration: 0.5 });
+                        setTimeout(() => marker.openPopup(), 450);
+                    });
+                    landmarksList.append(btn);
+                }
+            });
+        }
+
+        function renderBlockPins(blocks) {
+            blockLayer.clearLayers();
+            blockMarkers.clear();
+
+            blocks.forEach((block) => {
+                if (block.latitude === null || block.longitude === null) return;
+                if (!matchesStatus(block) || !matchesSearch(block)) return;
+
+                const style = BLOCK_STATUS_STYLES[block.status] || BLOCK_STATUS_STYLES.occupied_1;
+                const marker = L.marker([block.latitude, block.longitude], {
+                    icon: createBlockDivIcon(L, block),
+                    zIndexOffset: 300,
+                }).addTo(blockLayer);
+
+                const statusText = block.status === 'available' ? 'Tersedia untuk pemesanan' : style.label;
+                marker.bindPopup(`
+                    <div style="min-width:190px;font-family:Inter,sans-serif;">
+                        <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Blok Makam${block.zone ? ` · Zona ${escapeHtml(block.zone)}` : ''}</div>
+                        <div style="font-size:16px;font-weight:800;color:#0f172a;margin-top:2px;">${escapeHtml(block.id)}</div>
+                        <div style="margin-top:4px;font-size:12px;font-weight:700;color:${style.bg};">${escapeHtml(statusText)}</div>
+                        <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+                            <a href="${googleMapsDirectionsUrl(block.latitude, block.longitude)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;background:#274636;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Arahkan ke Lokasi</a>
+                        </div>
+                    </div>
+                `);
+
+                blockMarkers.set(block.id, marker);
+            });
+        }
+
+        function renderGrid(blocks) {
+            mapContainer.innerHTML = '';
+            const filtered = blocks.filter((b) => matchesStatus(b) && matchesSearch(b));
+
+            if (filtered.length === 0) {
+                mapContainer.innerHTML = '<p class="col-span-full text-center py-12 text-sm text-gray-400">Tidak ada blok yang cocok dengan filter.</p>';
+                return;
+            }
+
+            filtered.forEach((block) => {
+                const hasPin = block.latitude !== null && block.longitude !== null;
+                const el = document.createElement('button');
+                el.type = 'button';
+                el.className = `
+                    aspect-[1.3/1] flex flex-col items-center justify-center
+                    border-2 rounded-t-[50px] rounded-b-md
+                    text-[10px] font-bold transition-all duration-200
+                    hover:scale-105 hover:shadow-md relative bg-white
+                    ${hasPin ? 'cursor-pointer' : 'cursor-default'}
+                `;
+
+                if (block.status === 'available') {
+                    el.classList.add('bg-[#ecfdf5]', 'border-[#34d399]', 'text-[#065f46]');
+                    el.title = hasPin ? `${block.id} — Tersedia (klik untuk lihat di peta)` : `${block.id} — Tersedia`;
+                } else if (block.status === 'reserved') {
+                    el.classList.add('bg-[#fffbeb]', 'border-[#fbbf24]', 'text-[#b45309]');
+                    el.title = hasPin ? `${block.id} — Dipesan (klik untuk lihat di peta)` : `${block.id} — Dipesan`;
+                } else {
+                    el.classList.add('bg-[#f1f5f9]', 'border-[#cbd5e1]', 'text-[#64748b]');
+                    el.title = hasPin ? `${block.id} — Terisi (klik untuk lihat di peta)` : `${block.id} — Terisi`;
+                }
+
+                if (hasPin) {
+                    const dot = document.createElement('span');
+                    dot.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-600';
+                    el.append(dot);
+                    el.addEventListener('click', () => {
+                        mapDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        map.flyTo([block.latitude, block.longitude], 21, { duration: 0.45 });
+                        setTimeout(() => blockMarkers.get(block.id)?.openPopup(), 450);
+                    });
+                }
+
+                el.append(document.createTextNode(block.id));
+                mapContainer.appendChild(el);
+            });
+        }
+
+        function refreshViews() {
+            renderBlockPins(currentBlocks);
+            renderGrid(currentBlocks);
+        }
+
         function loadMapData(locationCode) {
-            if(loadingOverlay) loadingOverlay.classList.remove('hidden');
-            mapContainer.innerHTML = ''; 
+            if (loadingOverlay) loadingOverlay.classList.remove('hidden');
+            mapContainer.innerHTML = '';
 
-            // Update Leaflet Map Position
-            updateGISMap(locationCode);
+            fetch(`/api/map-data?location=${encodeURIComponent(locationCode)}`)
+                .then((response) => response.json())
+                .then((payload) => {
+                    currentLocation = payload.location;
+                    currentBlocks = Array.isArray(payload.blocks) ? payload.blocks : [];
+                    currentLandmarks = Array.isArray(payload.landmarks) ? payload.landmarks : [];
 
-            fetch(`/api/block-status?location=${locationCode}`)
-                .then(response => response.json())
-                .then(data => {
                     // Update stats
-                    const total = data.length;
-                    const available = data.filter(b => b.status === 'available').length;
+                    const total = currentBlocks.length;
+                    const available = currentBlocks.filter((b) => b.status === 'available').length;
                     const occupied = total - available;
 
                     const statsContainer = document.getElementById('tpu-stats-container');
@@ -85,64 +278,85 @@ document.addEventListener('DOMContentLoaded', function() {
                         statsContainer.classList.remove('hidden');
                     }
 
-                    renderMap(data);
+                    renderDroneLayer(currentLocation);
+                    renderLandmarks(currentLandmarks);
+                    refreshViews();
+                    setTimeout(() => map.invalidateSize(), 180);
                 })
-                .catch(error => {
+                .catch((error) => {
                     console.error('Error:', error);
-                    mapContainer.innerHTML = '<p class="col-span-full text-center py-10">Gagal memuat data.</p>';
+                    mapContainer.innerHTML = '<p class="col-span-full text-center py-10">Gagal memuat data peta.</p>';
                 })
                 .finally(() => {
-                    if(loadingOverlay) loadingOverlay.classList.add('hidden');
+                    if (loadingOverlay) loadingOverlay.classList.add('hidden');
                 });
-        }
-
-        function renderMap(blocks) {
-            if(blocks.length === 0) {
-                mapContainer.innerHTML = '<p class="col-span-full text-center py-20 text-gray-400">Belum ada data blok.</p>';
-                return;
-            }
-
-            blocks.forEach(block => {
-                const el = document.createElement('div');
-                el.className = `
-                    aspect-[1.3/1] flex flex-col items-center justify-content-center 
-                    border-2 rounded-t-[50px] rounded-b-md 
-                    text-[10px] font-bold cursor-default transition-all duration-300
-                    hover:scale-105 hover:shadow-lg relative bg-white
-                    flex items-center justify-center
-                `;
-
-                if (block.status === 'available') {
-                    el.classList.add('bg-[#ecfdf5]', 'border-[#34d399]', 'text-[#065f46]'); 
-                    el.title = "Tersedia";
-                } else if (block.status === 'reserved') {
-                    el.classList.add('bg-[#fffbeb]', 'border-[#fbbf24]', 'text-[#b45309]');
-                    el.title = "Dipesan";
-                } else {
-                    el.classList.add('bg-[#f1f5f9]', 'border-[#cbd5e1]', 'text-[#64748b]');
-                    el.title = "Terisi";
-                }
-
-                el.innerText = block.id; 
-                mapContainer.appendChild(el);
-            });
         }
 
         locationSelect.addEventListener('change', (e) => loadMapData(e.target.value));
 
-        if(locationSelect.value) {
+        statusFilter?.addEventListener('change', (e) => {
+            activeFilter = e.target.value;
+            refreshViews();
+        });
+
+        searchInput?.addEventListener('input', (e) => {
+            searchTerm = e.target.value.trim().toLowerCase();
+            refreshViews();
+            if (searchTerm) {
+                const exact = currentBlocks.find((b) => b.id.toLowerCase() === searchTerm && b.latitude !== null);
+                if (exact) {
+                    map.flyTo([exact.latitude, exact.longitude], 21, { duration: 0.45 });
+                    setTimeout(() => blockMarkers.get(exact.id)?.openPopup(), 450);
+                }
+            }
+        });
+
+        basemapSelect?.addEventListener('change', (e) => {
+            map.removeLayer(currentBase);
+            currentBase = e.target.value === 'street' ? baseLayers.street : baseLayers.satellite;
+            currentBase.addTo(map);
+        });
+
+        opacitySlider?.addEventListener('input', (e) => {
+            if (droneOverlay) droneOverlay.setOpacity(Number(e.target.value) / 100);
+        });
+
+        fitBtn?.addEventListener('click', () => {
+            if (currentBounds) {
+                map.fitBounds(currentBounds, { padding: [16, 16], maxZoom: 20 });
+            } else if (currentLocation?.latitude && currentLocation?.longitude) {
+                map.setView([currentLocation.latitude, currentLocation.longitude], 17);
+            }
+        });
+
+        fullscreenBtn?.addEventListener('click', () => {
+            if (!mapShell) return;
+            const isFs = mapShell.classList.toggle('fixed');
+            mapShell.classList.toggle('inset-0', isFs);
+            mapShell.classList.toggle('z-[9990]', isFs);
+            mapShell.classList.toggle('bg-white', isFs);
+            mapShell.classList.toggle('p-4', isFs);
+            mapShell.classList.toggle('flex', isFs);
+            mapShell.classList.toggle('flex-col', isFs);
+            mapDiv.classList.toggle('h-[420px]', !isFs);
+            mapDiv.classList.toggle('flex-1', isFs);
+            fullscreenBtn.textContent = isFs ? 'Tutup Layar Penuh' : 'Layar Penuh';
+            setTimeout(() => map.invalidateSize(), 120);
+        });
+
+        if (locationSelect.value) {
             loadMapData(locationSelect.value);
         }
     }
 
     // --- 2. SMOOTH SCROLL ---
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
         anchor.addEventListener('click', function (e) {
             e.preventDefault();
             const targetEl = document.querySelector(this.getAttribute('href'));
             if (targetEl) {
                 targetEl.scrollIntoView({
-                    behavior: 'smooth'
+                    behavior: 'smooth',
                 });
             }
         });
