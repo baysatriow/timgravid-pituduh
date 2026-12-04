@@ -22,10 +22,15 @@ class GraveBlock extends Model
         'location_code',
         'status', // available, reserved, occupied_1, etc
         'last_burial_date',
+        'latitude',
+        'longitude',
+        'zone',
     ];
 
     protected $casts = [
         'last_burial_date' => 'date',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
     // Relasi: Blok milik satu lokasi
