@@ -304,9 +304,16 @@
                             <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
                                 <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <span class="font-bold text-slate-700">Peta Drone — Klik pin blok hijau/biru untuk memilih langsung</span>
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2.5">
+                                        <label x-show="droneOverlay" class="inline-flex items-center gap-1.5 text-slate-600">
+                                            <span class="font-semibold">Drone:</span>
+                                            <input type="range" min="0" max="100" value="95" @input="if (droneOverlay) droneOverlay.setOpacity($event.target.value / 100)" class="w-20 accent-[#274636] cursor-pointer" />
+                                        </label>
                                         <button type="button" @click="fitDroneBounds()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer">Fokus Area</button>
                                     </div>
+                                </div>
+                                <div x-show="selectedLocation && blocks.length > 0 && !blocks.some(b => b.latitude !== null && b.longitude !== null)" x-cloak class="px-3.5 py-2 bg-amber-50/90 border-b border-amber-200/80 text-[11px] text-amber-900 font-medium">
+                                    Belum ada pin blok yang dipetakan di lokasi ini — silakan pilih blok dari daftar grid di bawah.
                                 </div>
                                 <div id="leaflet-map" class="w-full h-[380px] z-10"></div>
                             </div>
@@ -699,6 +706,10 @@
             selectBlock(blockId) {
                 this.selectedBlock = blockId;
                 this.renderOrderBlockPins();
+                const picked = this.blocks.find(b => b.id === blockId);
+                if (picked && picked.latitude !== null && picked.longitude !== null && this.leafletMap) {
+                    this.leafletMap.flyTo([picked.latitude, picked.longitude], 21, { duration: 0.45 });
+                }
             }
         }
     }
