@@ -24,6 +24,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const fullscreenBtn = document.getElementById('public-btn-fullscreen');
     const landmarksCard = document.getElementById('public-landmarks-card');
     const landmarksList = document.getElementById('public-landmarks-list');
+    const unpinnedHint = document.getElementById('public-unpinned-hint');
+    const waNumber = mapShell?.dataset.wa || '6281234567890';
 
     if (locationSelect && mapContainer && mapDiv && typeof window.L !== 'undefined') {
         const L = window.L;
@@ -182,13 +184,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 }).addTo(blockLayer);
 
                 const statusText = block.status === 'available' ? 'Tersedia untuk pemesanan' : style.label;
+                const waText = encodeURIComponent(
+                    `Halo Pengurus TIMGRAVID, saya ingin menanyakan ketersediaan blok ${block.id} di TPU ${currentLocation?.name || ''}.`,
+                );
+                const waBtn =
+                    block.status === 'available'
+                        ? `<a href="https://wa.me/${encodeURIComponent(waNumber)}?text=${waText}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;background:#10b981;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Tanya via WA</a>`
+                        : '';
+
                 marker.bindPopup(`
-                    <div style="min-width:190px;font-family:Inter,sans-serif;">
+                    <div style="min-width:205px;font-family:Inter,sans-serif;">
                         <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Blok Makam${block.zone ? ` · Zona ${escapeHtml(block.zone)}` : ''}</div>
                         <div style="font-size:16px;font-weight:800;color:#0f172a;margin-top:2px;">${escapeHtml(block.id)}</div>
                         <div style="margin-top:4px;font-size:12px;font-weight:700;color:${style.bg};">${escapeHtml(statusText)}</div>
                         <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
-                            <a href="${googleMapsDirectionsUrl(block.latitude, block.longitude)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;background:#274636;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Arahkan ke Lokasi</a>
+                            <a href="${googleMapsDirectionsUrl(block.latitude, block.longitude)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;background:#274636;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Rute Maps</a>
+                            ${waBtn}
                         </div>
                     </div>
                 `);
@@ -278,6 +289,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         statsContainer.classList.remove('hidden');
                     }
 
+                    const hasAnyPin = currentBlocks.some((b) => b.latitude !== null && b.longitude !== null);
+                    unpinnedHint?.classList.toggle('hidden', hasAnyPin || currentBlocks.length === 0);
+
                     renderDroneLayer(currentLocation);
                     renderLandmarks(currentLandmarks);
                     refreshViews();
@@ -329,19 +343,31 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        fullscreenBtn?.addEventListener('click', () => {
-            if (!mapShell) return;
-            const isFs = mapShell.classList.toggle('fixed');
-            mapShell.classList.toggle('inset-0', isFs);
-            mapShell.classList.toggle('z-[9990]', isFs);
-            mapShell.classList.toggle('bg-white', isFs);
-            mapShell.classList.toggle('p-4', isFs);
-            mapShell.classList.toggle('flex', isFs);
-            mapShell.classList.toggle('flex-col', isFs);
-            mapDiv.classList.toggle('h-[420px]', !isFs);
-            mapDiv.classList.toggle('flex-1', isFs);
-            fullscreenBtn.textContent = isFs ? 'Tutup Layar Penuh' : 'Layar Penuh';
+        let isFullscreen = false;
+        function setFullscreen(enabled) {
+            if (!mapShell || isFullscreen === enabled) return;
+            isFullscreen = enabled;
+            mapShell.classList.toggle('fixed', enabled);
+            mapShell.classList.toggle('inset-0', enabled);
+            mapShell.classList.toggle('z-[9990]', enabled);
+            mapShell.classList.toggle('bg-white', enabled);
+            mapShell.classList.toggle('p-4', enabled);
+            mapShell.classList.toggle('flex', enabled);
+            mapShell.classList.toggle('flex-col', enabled);
+            mapDiv.classList.toggle('h-[420px]', !enabled);
+            mapDiv.classList.toggle('flex-1', enabled);
+            document.body.style.overflow = enabled ? 'hidden' : '';
+            if (fullscreenBtn) {
+                fullscreenBtn.textContent = enabled ? 'Tutup Layar Penuh (Esc)' : 'Layar Penuh';
+            }
             setTimeout(() => map.invalidateSize(), 120);
+        }
+
+        fullscreenBtn?.addEventListener('click', () => setFullscreen(!isFullscreen));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isFullscreen) {
+                setFullscreen(false);
+            }
         });
 
         if (locationSelect.value) {
