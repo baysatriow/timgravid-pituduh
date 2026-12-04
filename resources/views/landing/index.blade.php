@@ -221,7 +221,7 @@
                             </div>
                         </div>
                         <div id="public-unpinned-hint" class="hidden px-4 py-2 bg-amber-50/90 border-b border-amber-200/80 text-xs text-amber-900 font-medium">
-                            Foto udara lokasi aktif. Pin tiap petak blok sedang dalam proses pemetaan — gunakan daftar blok di bawah untuk melihat ketersediaan lengkap.
+                            Foto udara lokasi aktif. Pin tiap petak blok sedang dalam proses pemetaan; gunakan daftar blok di bawah untuk melihat ketersediaan lengkap.
                         </div>
                         <div id="leaflet-map" class="w-full h-[420px] z-10"></div>
                     </div>
@@ -234,7 +234,7 @@
                         </div>
                         
                         <!-- Grid Container Responsif -->
-                        <div id="map-container" class="map-grid-container h-full p-4 md:p-6 grid grid-cols-[repeat(auto-fill,minmax(60px,1fr))] gap-3 content-start"></div>
+                        <div id="map-container" class="map-grid-container h-full p-4 grid grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-2.5 content-start"></div>
                     </div>
                 </div>
             </div>

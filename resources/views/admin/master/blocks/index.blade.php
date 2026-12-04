@@ -10,37 +10,46 @@
     /* --- CSS Grid & Tampilan Nisan --- */
     .map-grid-container {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); 
-        gap: 16px;
-        padding: 24px;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); 
+        gap: 10px;
+        padding: 16px;
         align-content: start;
         background-color: #fff;
         border-radius: 16px;
     }
 
     .map-block {
-        aspect-ratio: 1.3 / 1;
+        min-height: 52px;
+        width: 100%;
+        padding: 10px 10px 8px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        border: 3px solid transparent;
-        border-top-left-radius: 60px;
-        border-top-right-radius: 60px;
-        border-bottom-left-radius: 10px;
-        border-bottom-right-radius: 10px;
-        font-size: 12px;
-        font-weight: 800;
+        border: 2px solid transparent;
+        border-top-left-radius: 18px;
+        border-top-right-radius: 18px;
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
         cursor: pointer;
-        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         position: relative;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
     }
 
     .map-block:hover {
-        transform: translateY(-5px) scale(1.05);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(15, 23, 42, 0.1);
         z-index: 10;
+    }
+
+    .map-block:focus-visible {
+        outline: 2px solid #274636;
+        outline-offset: 2px;
     }
 
     /* --- Warna Status (SOLID FILL) --- */
@@ -98,7 +107,7 @@
         this.isLoading = true;
         event.target.form.submit();
     }
-}" @open-admin-block-detail.window="openDetail($event.detail)">
+}" @open-admin-block-detail.window="openDetail($event.detail)" @keydown.escape.window="showDetailModal = false; showAddModal = false">
 
     <!-- HEADER: JUDUL & TOMBOL TAMBAH -->
     <div class="mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -271,10 +280,10 @@
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <button type="button" data-map-mode="view" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-transparent bg-[#274636] text-white shadow-sm transition cursor-pointer">Lihat Peta</button>
-                                    <button type="button" data-map-mode="pin-block" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">📍 Pin Blok</button>
-                                    <button type="button" data-map-mode="add-landmark" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">🚪 Tambah Penanda</button>
+                                    <button type="button" data-map-mode="pin-block" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">Pin Blok</button>
+                                    <button type="button" data-map-mode="add-landmark" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">Tambah Penanda</button>
                                     @if($selectedLocation->map_type === 'overlay' && $selectedLocation->map_image_url)
-                                        <button type="button" data-map-mode="calibrate" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">📐 Kalibrasi Foto</button>
+                                        <button type="button" data-map-mode="calibrate" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">Kalibrasi Foto</button>
                                     @endif
                                 </div>
 
@@ -377,15 +386,16 @@
                                 ];
                             @endphp
                             
-                            <div @click='openDetail(@json($blockData))' 
+                            <button type="button"
+                                 @click='openDetail(@json($blockData))' 
                                  data-grid-block-id="{{ $block->id }}"
                                  class="map-block {{ $cssClass }}" 
-                                 title="ID: {{ $block->id }}{{ $block->latitude ? ' (Sudah di-pin di peta)' : '' }}">
+                                 title="Kode Blok: {{ $block->id }}{{ $block->latitude ? ' (Sudah di-pin di peta)' : '' }}">
                                 @if($block->latitude && $block->longitude)
                                     <span data-grid-pin-dot class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-white" title="Sudah memiliki pin di peta"></span>
                                 @endif
-                                <span>{{ $block->id }}</span>
-                            </div>
+                                <span class="w-full truncate text-center">{{ $block->id }}</span>
+                            </button>
                         @endforeach
                     </div>
                 @else

@@ -303,7 +303,7 @@
                             <!-- Leaflet Drone Map Picker -->
                             <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
                                 <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <span class="font-bold text-slate-700">Peta Drone — Klik pin blok hijau/biru untuk memilih langsung</span>
+                                    <span class="font-bold text-slate-700">Peta Drone: klik pin blok hijau atau biru untuk memilih langsung</span>
                                     <div class="flex items-center gap-2.5">
                                         <label x-show="droneOverlay" class="inline-flex items-center gap-1.5 text-slate-600">
                                             <span class="font-semibold">Drone:</span>
@@ -313,7 +313,7 @@
                                     </div>
                                 </div>
                                 <div x-show="selectedLocation && blocks.length > 0 && !blocks.some(b => b.latitude !== null && b.longitude !== null)" x-cloak class="px-3.5 py-2 bg-amber-50/90 border-b border-amber-200/80 text-[11px] text-amber-900 font-medium">
-                                    Belum ada pin blok yang dipetakan di lokasi ini — silakan pilih blok dari daftar grid di bawah.
+                                    Belum ada pin blok yang dipetakan di lokasi ini. Silakan pilih blok dari daftar grid di bawah.
                                 </div>
                                 <div id="leaflet-map" class="w-full h-[380px] z-10"></div>
                             </div>
@@ -541,11 +541,11 @@
                             'longitude' => $lm->longitude,
                         ])->values()->all(),
                     ]));
-                    this.leafletMap = L.map('leaflet-map', { center: defaultCenter, zoom: 19, maxZoom: 22 });
-                    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                        maxZoom: 22,
-                        maxNativeZoom: 19,
-                        attribution: 'Tiles © Esri'
+                    this.leafletMap = L.map('leaflet-map', { center: defaultCenter, zoom: 20, maxZoom: 23, zoomSnap: 0.25, zoomDelta: 0.5 });
+                    L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                        maxZoom: 23,
+                        maxNativeZoom: 21,
+                        attribution: '© Google Satellite'
                     }).addTo(this.leafletMap);
                     this.blockLayer = L.layerGroup().addTo(this.leafletMap);
                     this.landmarkLayer = L.layerGroup().addTo(this.leafletMap);
@@ -563,7 +563,7 @@
             fitDroneBounds() {
                 if (!this.leafletMap) return;
                 if (this.activeBounds) {
-                    this.leafletMap.fitBounds(this.activeBounds, { padding: [16, 16], maxZoom: 20 });
+                    this.leafletMap.fitBounds(this.activeBounds, { padding: [8, 8], maxZoom: 23 });
                 } else {
                     const meta = this.locationsMapMeta?.[this.selectedLocation];
                     if (meta?.latitude && meta?.longitude) {
@@ -590,7 +590,7 @@
                         interactive: false,
                         zIndex: 200
                     }).addTo(this.leafletMap);
-                    this.leafletMap.fitBounds(this.activeBounds, { padding: [16, 16], maxZoom: 20 });
+                    this.leafletMap.fitBounds(this.activeBounds, { padding: [8, 8], maxZoom: 23 });
                 } else if (meta.latitude && meta.longitude) {
                     const latLng = [meta.latitude, meta.longitude];
                     this.leafletMap.flyTo(latLng, 17);
@@ -599,12 +599,11 @@
                     this.currentCircle = L.circle(latLng, { color: '#3D614C', fillColor: '#3D614C', fillOpacity: 0.15, radius: 80 }).addTo(this.leafletMap);
                 }
 
-                const lmEmoji = { entrance: '🚪', parking: '🅿️', mosque: '🕌', office: '🏢', pathway: '🧭', landmark: '📍' };
-                const lmBg = { entrance: '#047857', parking: '#1d4ed8', mosque: '#0f766e', office: '#b45309', pathway: '#475569', landmark: '#6d28d9' };
+                const lmBg = { entrance: '#274636', parking: '#334155', mosque: '#8b6a33', office: '#8b6a33', pathway: '#334155', landmark: '#8b6a33' };
                 (meta.landmarks || []).forEach(lm => {
                     const icon = L.divIcon({
                         className: 'timgravid-landmark-pin',
-                        html: `<div style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:9999px;background:${lmBg[lm.type] || '#6d28d9'};color:#fff;border:2px solid #fff;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,0.3);">${lmEmoji[lm.type] || '📍'} ${lm.name}</div>`,
+                        html: `<div style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;background:${lmBg[lm.type] || '#8b6a33'};color:#fff;border:1.5px solid #fff;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,0.3);">${lm.name}</div>`,
                         iconSize: null,
                         iconAnchor: [42, 12]
                     });

@@ -44,11 +44,13 @@ function initAdminDroneMap() {
     const plottedCountEl = document.getElementById('admin-plotted-count');
     const landmarkListEl = document.getElementById('admin-landmark-list');
 
-    const maxZoom = locationData.map_max_zoom || 22;
+    const maxZoom = Math.max(23, locationData.map_max_zoom || 23);
     const map = L.map(mapEl, {
         center: [locationData.latitude, locationData.longitude],
-        zoom: 19,
+        zoom: 20,
         maxZoom,
+        zoomSnap: 0.25,
+        zoomDelta: 0.5,
         zoomControl: true,
     });
 
@@ -65,7 +67,7 @@ function initAdminDroneMap() {
             interactive: false,
             zIndex: 200,
         }).addTo(map);
-        map.fitBounds(currentBounds, { padding: [18, 18], maxZoom: 20 });
+        map.fitBounds(currentBounds, { padding: [8, 8], maxZoom });
     } else {
         map.setView([locationData.latitude, locationData.longitude], 18);
     }
@@ -148,7 +150,7 @@ function initAdminDroneMap() {
             unpinned.forEach((b) => {
                 const opt = document.createElement('option');
                 opt.value = b.id;
-                opt.textContent = `${b.id} — ${(BLOCK_STATUS_STYLES[b.status]?.label || b.status)}`;
+                opt.textContent = `${b.id} (${BLOCK_STATUS_STYLES[b.status]?.label || b.status})`;
                 grp1.append(opt);
             });
             pinSelect.append(grp1);
@@ -194,7 +196,7 @@ function initAdminDroneMap() {
                 if (activeMode === 'pin-block') {
                     if (pinSelect) pinSelect.value = block.id;
                     if (pinZoneInput) pinZoneInput.value = block.zone || '';
-                    toast(`Blok ${block.id} dipilih — geser pin atau klik lokasi baru`, 'info');
+                    toast(`Blok ${block.id} dipilih. Geser pin atau klik lokasi baru.`, 'info');
                     return;
                 }
                 if (activeMode === 'view') {
@@ -249,7 +251,7 @@ function initAdminDroneMap() {
             const infoBtn = document.createElement('button');
             infoBtn.type = 'button';
             infoBtn.className = 'flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer';
-            infoBtn.innerHTML = `<span class="text-sm shrink-0">${style.emoji}</span><span class="min-w-0"><span class="block text-xs font-bold text-slate-800 truncate">${escapeHtml(lm.name)}</span><span class="block text-[10px] text-slate-500">${escapeHtml(style.label)}</span></span>`;
+            infoBtn.innerHTML = `<span class="w-6 h-6 rounded-md inline-flex items-center justify-center text-white shrink-0" style="background:${style.bg};">${style.svg}</span><span class="min-w-0"><span class="block text-xs font-bold text-slate-800 truncate">${escapeHtml(lm.name)}</span><span class="block text-[10px] text-slate-500">${escapeHtml(style.label)}</span></span>`;
             infoBtn.addEventListener('click', () => {
                 map.flyTo([lm.latitude, lm.longitude], Math.min(maxZoom, 21), { duration: 0.5 });
             });
@@ -280,7 +282,7 @@ function initAdminDroneMap() {
     async function editLandmark(lm) {
         if (!window.Swal) return;
         const typeOptions = Object.entries(LANDMARK_STYLES)
-            .map(([key, val]) => `<option value="${key}" ${lm.type === key ? 'selected' : ''}>${val.emoji} ${val.label}</option>`)
+            .map(([key, val]) => `<option value="${key}" ${lm.type === key ? 'selected' : ''}>${val.label}</option>`)
             .join('');
 
         const result = await window.Swal.fire({
@@ -371,7 +373,7 @@ function initAdminDroneMap() {
 
             const popupHtml = `
                 <div style="min-width:190px;font-family:Inter,sans-serif;">
-                    <div style="font-size:11px;font-weight:700;color:${style.bg};text-transform:uppercase;letter-spacing:0.04em;">${style.emoji} ${escapeHtml(style.label)}</div>
+                    <div style="font-size:11px;font-weight:700;color:${style.bg};text-transform:uppercase;letter-spacing:0.04em;">${escapeHtml(style.label)}</div>
                     <div style="font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;">${escapeHtml(lm.name)}</div>
                     ${lm.description ? `<p style="font-size:12px;color:#475569;margin:6px 0 0;">${escapeHtml(lm.description)}</p>` : ''}
                     <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
@@ -527,7 +529,7 @@ function initAdminDroneMap() {
         if (activeMode === 'add-landmark') {
             if (!window.Swal) return;
             const typeOptions = Object.entries(LANDMARK_STYLES)
-                .map(([key, val]) => `<option value="${key}">${val.emoji} ${val.label}</option>`)
+                .map(([key, val]) => `<option value="${key}">${val.label}</option>`)
                 .join('');
 
             const result = await window.Swal.fire({
@@ -623,7 +625,7 @@ function initAdminDroneMap() {
 
     fitBtn?.addEventListener('click', () => {
         if (currentBounds) {
-            map.fitBounds(currentBounds, { padding: [18, 18], maxZoom: 20 });
+            map.fitBounds(currentBounds, { padding: [8, 8], maxZoom });
         } else {
             map.setView([locationData.latitude, locationData.longitude], 18);
         }
