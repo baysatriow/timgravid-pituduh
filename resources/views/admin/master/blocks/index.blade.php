@@ -78,9 +78,12 @@
     newBlockNumber: '', 
     locationPrefix: '{{ $selectedLocationCode ?? '' }}', 
 
-    // Fungsi Buka Detail
+    // Fungsi Buka Detail (selalu sinkron dengan koordinat pin terbaru dari peta)
     openDetail(blockData) {
-        this.activeBlock = blockData;
+        const live = window.__timgravidAdminBlocks?.get(blockData.id);
+        this.activeBlock = live
+            ? { ...blockData, latitude: live.latitude, longitude: live.longitude, zone: live.zone }
+            : { ...blockData };
         this.showDetailModal = true;
     },
     
@@ -375,10 +378,11 @@
                             @endphp
                             
                             <div @click='openDetail(@json($blockData))' 
+                                 data-grid-block-id="{{ $block->id }}"
                                  class="map-block {{ $cssClass }}" 
                                  title="ID: {{ $block->id }}{{ $block->latitude ? ' (Sudah di-pin di peta)' : '' }}">
                                 @if($block->latitude && $block->longitude)
-                                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-white" title="Sudah memiliki pin di peta"></span>
+                                    <span data-grid-pin-dot class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-white" title="Sudah memiliki pin di peta"></span>
                                 @endif
                                 <span>{{ $block->id }}</span>
                             </div>

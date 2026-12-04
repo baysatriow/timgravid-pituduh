@@ -75,6 +75,27 @@ function initAdminDroneMap() {
     const calibrationLayer = L.layerGroup().addTo(map);
     const blockMarkers = new Map();
 
+    // Live registry so Alpine Grid & Detail Modal always read latest coordinates without page reload
+    const blockRegistry = new Map();
+    blocks.forEach((b) => blockRegistry.set(b.id, b));
+    window.__timgravidAdminBlocks = blockRegistry;
+
+    function syncGridTilePinIndicator(block) {
+        const tile = document.querySelector(`[data-grid-block-id="${CSS.escape(block.id)}"]`);
+        if (!tile) return;
+        let dot = tile.querySelector('[data-grid-pin-dot]');
+        const hasPin = block.latitude !== null && block.longitude !== null;
+        if (hasPin && !dot) {
+            dot = document.createElement('span');
+            dot.dataset.gridPinDot = '';
+            dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-white';
+            dot.title = 'Sudah memiliki pin di peta';
+            tile.append(dot);
+        } else if (!hasPin && dot) {
+            dot.remove();
+        }
+    }
+
     async function apiJson(url, method, payload = null) {
         const res = await fetch(url, {
             method,
@@ -233,6 +254,13 @@ function initAdminDroneMap() {
                 map.flyTo([lm.latitude, lm.longitude], Math.min(maxZoom, 21), { duration: 0.5 });
             });
 
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.title = 'Edit penanda';
+            editBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-[#274636] hover:bg-emerald-50 transition shrink-0 cursor-pointer';
+            editBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>';
+            editBtn.addEventListener('click', () => editLandmark(lm));
+
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.title = 'Hapus penanda';
@@ -240,9 +268,67 @@ function initAdminDroneMap() {
             delBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>';
             delBtn.addEventListener('click', () => deleteLandmark(lm));
 
-            row.append(infoBtn, delBtn);
+            const btnWrap = document.createElement('div');
+            btnWrap.className = 'flex items-center gap-0.5 shrink-0';
+            btnWrap.append(editBtn, delBtn);
+
+            row.append(infoBtn, btnWrap);
             landmarkListEl.append(row);
         });
+    }
+
+    async function editLandmark(lm) {
+        if (!window.Swal) return;
+        const typeOptions = Object.entries(LANDMARK_STYLES)
+            .map(([key, val]) => `<option value="${key}" ${lm.type === key ? 'selected' : ''}>${val.emoji} ${val.label}</option>`)
+            .join('');
+
+        const result = await window.Swal.fire({
+            title: 'Ubah Penanda Lokasi',
+            html: `
+                <div class="text-left space-y-3 mt-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Penanda</label>
+                        <select id="swal-lm-type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">${typeOptions}</select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Nama Penanda</label>
+                        <input id="swal-lm-name" type="text" maxlength="120" value="${escapeHtml(lm.name)}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan (opsional)</label>
+                        <textarea id="swal-lm-desc" rows="2" maxlength="500" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">${escapeHtml(lm.description || '')}</textarea>
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan Perubahan',
+            cancelButtonText: 'Batal',
+            preConfirm: () => {
+                const name = document.getElementById('swal-lm-name')?.value?.trim();
+                const type = document.getElementById('swal-lm-type')?.value;
+                const description = document.getElementById('swal-lm-desc')?.value?.trim() || null;
+                if (!name) {
+                    window.Swal.showValidationMessage('Nama penanda wajib diisi.');
+                    return false;
+                }
+                return { name, type, description };
+            },
+        });
+
+        if (!result.isConfirmed || !result.value) return;
+
+        try {
+            const url = config.landmarkUpdateUrlTemplate.replace('__LANDMARK__', encodeURIComponent(lm.id));
+            const res = await apiJson(url, 'PUT', result.value);
+            lm.name = res.landmark.name;
+            lm.type = res.landmark.type;
+            lm.description = res.landmark.description;
+            renderLandmarks();
+            toast(`Penanda "${lm.name}" diperbarui`);
+        } catch (err) {
+            toast(err.message, 'error');
+        }
     }
 
     async function deleteLandmark(lm) {
@@ -425,6 +511,7 @@ function initAdminDroneMap() {
                     target.latitude = res.block.latitude;
                     target.longitude = res.block.longitude;
                     target.zone = res.block.zone;
+                    syncGridTilePinIndicator(target);
                 }
                 renderBlocks();
                 // Auto-advance to next unpinned block
@@ -542,19 +629,31 @@ function initAdminDroneMap() {
         }
     });
 
-    fullscreenBtn?.addEventListener('click', () => {
-        if (!mapWrapper) return;
-        const isFs = mapWrapper.classList.toggle('fixed');
-        mapWrapper.classList.toggle('inset-0', isFs);
-        mapWrapper.classList.toggle('z-[9990]', isFs);
-        mapWrapper.classList.toggle('bg-white', isFs);
-        mapWrapper.classList.toggle('p-4', isFs);
-        mapWrapper.classList.toggle('flex', isFs);
-        mapWrapper.classList.toggle('flex-col', isFs);
-        mapEl.classList.toggle('h-[500px]', !isFs);
-        mapEl.classList.toggle('flex-1', isFs);
-        fullscreenBtn.textContent = isFs ? 'Tutup Layar Penuh' : 'Layar Penuh';
+    let isFullscreen = false;
+    function setFullscreen(enabled) {
+        if (!mapWrapper || isFullscreen === enabled) return;
+        isFullscreen = enabled;
+        mapWrapper.classList.toggle('fixed', enabled);
+        mapWrapper.classList.toggle('inset-0', enabled);
+        mapWrapper.classList.toggle('z-[9990]', enabled);
+        mapWrapper.classList.toggle('bg-white', enabled);
+        mapWrapper.classList.toggle('p-4', enabled);
+        mapWrapper.classList.toggle('flex', enabled);
+        mapWrapper.classList.toggle('flex-col', enabled);
+        mapEl.classList.toggle('h-[500px]', !enabled);
+        mapEl.classList.toggle('flex-1', enabled);
+        document.body.style.overflow = enabled ? 'hidden' : '';
+        if (fullscreenBtn) {
+            fullscreenBtn.textContent = enabled ? 'Tutup Layar Penuh (Esc)' : 'Layar Penuh';
+        }
         setTimeout(() => map.invalidateSize(), 120);
+    }
+
+    fullscreenBtn?.addEventListener('click', () => setFullscreen(!isFullscreen));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isFullscreen) {
+            setFullscreen(false);
+        }
     });
 
     statusFilterEl?.addEventListener('change', (e) => {
@@ -584,6 +683,7 @@ function initAdminDroneMap() {
             if (target) {
                 target.latitude = null;
                 target.longitude = null;
+                syncGridTilePinIndicator(target);
             }
             renderBlocks();
             populateBlockSelect(blockId);
