@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\GraveBlock;
 use App\Models\HistoricalArticle;
 use App\Models\Location;
+use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class PublicController extends Controller
@@ -68,6 +70,22 @@ class PublicController extends Controller
             ->get();
 
         return view('landing.article', compact('article', 'latestArticles'));
+    }
+
+    public function approvedAssistantGrave(Order $order): Response
+    {
+        abort_unless(
+            $order->assistant_public_approved
+                && $order->burial_date !== null
+                && $order->status !== 'cancelled',
+            404,
+        );
+
+        $order->load('block.location', 'publicApprover');
+
+        return response()->view('landing.approved-grave', compact('order'))
+            ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate')
+            ->header('Pragma', 'no-cache');
     }
 
     // API Peta (Untuk JS di Landing Page)
