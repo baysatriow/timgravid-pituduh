@@ -41,8 +41,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const map = L.map('leaflet-map', {
             center: defaultCenter,
-            zoom: 19,
-            maxZoom: 22,
+            zoom: 20,
+            maxZoom: 23,
+            zoomSnap: 0.25,
+            zoomDelta: 0.5,
         });
 
         const baseLayers = createBaseLayers(L);
@@ -99,7 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     zIndex: 200,
                 }).addTo(map);
 
-                map.fitBounds(currentBounds, { padding: [16, 16], maxZoom: 20 });
+                map.fitBounds(currentBounds, { padding: [8, 8], maxZoom: 23 });
             } else if (loc?.latitude && loc?.longitude) {
                 opacityWrap?.classList.add('hidden');
                 const latLng = [loc.latitude, loc.longitude];
@@ -136,7 +138,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 marker.bindPopup(`
                     <div style="min-width:190px;font-family:Inter,sans-serif;">
-                        <div style="font-size:11px;font-weight:700;color:${style.bg};text-transform:uppercase;">${style.emoji} ${escapeHtml(style.label)}</div>
+                        <div style="font-size:11px;font-weight:700;color:${style.bg};text-transform:uppercase;">${escapeHtml(style.label)}</div>
                         <div style="font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;">${escapeHtml(lm.name)}</div>
                         ${lm.description ? `<p style="font-size:12px;color:#475569;margin:6px 0 0;">${escapeHtml(lm.description)}</p>` : ''}
                         <div style="margin-top:10px;">
@@ -150,14 +152,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     btn.type = 'button';
                     btn.className = 'w-full flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-200 text-left transition cursor-pointer';
                     btn.innerHTML = `
-                        <span class="flex items-center gap-2 min-w-0">
-                            <span class="text-base shrink-0">${style.emoji}</span>
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-md inline-flex items-center justify-center text-white shrink-0" style="background:${style.bg};">${style.svg}</span>
                             <span class="min-w-0">
                                 <span class="block text-xs font-bold text-slate-800 truncate">${escapeHtml(lm.name)}</span>
                                 <span class="block text-[10px] text-slate-500">${escapeHtml(style.label)}</span>
                             </span>
                         </span>
-                        <span class="text-[10px] font-bold text-[#274636] shrink-0">Lihat →</span>
+                        <span class="text-[11px] font-bold text-[#274636] shrink-0">Lihat</span>
                     `;
                     btn.addEventListener('click', () => {
                         mapDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -222,27 +224,28 @@ document.addEventListener('DOMContentLoaded', function () {
                 const el = document.createElement('button');
                 el.type = 'button';
                 el.className = `
-                    aspect-[1.3/1] flex flex-col items-center justify-center
-                    border-2 rounded-t-[50px] rounded-b-md
-                    text-[10px] font-bold transition-all duration-200
-                    hover:scale-105 hover:shadow-md relative bg-white
+                    min-h-[48px] w-full px-2.5 py-2 flex items-center justify-center
+                    border-2 rounded-t-2xl rounded-b-lg
+                    text-[11px] font-bold leading-tight tracking-tight transition-all duration-150
+                    hover:-translate-y-0.5 hover:shadow-md relative bg-white
+                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#274636]
                     ${hasPin ? 'cursor-pointer' : 'cursor-default'}
                 `;
 
                 if (block.status === 'available') {
                     el.classList.add('bg-[#ecfdf5]', 'border-[#34d399]', 'text-[#065f46]');
-                    el.title = hasPin ? `${block.id} — Tersedia (klik untuk lihat di peta)` : `${block.id} — Tersedia`;
+                    el.title = hasPin ? `${block.id}: Tersedia (klik untuk lihat di peta)` : `${block.id}: Tersedia`;
                 } else if (block.status === 'reserved') {
                     el.classList.add('bg-[#fffbeb]', 'border-[#fbbf24]', 'text-[#b45309]');
-                    el.title = hasPin ? `${block.id} — Dipesan (klik untuk lihat di peta)` : `${block.id} — Dipesan`;
+                    el.title = hasPin ? `${block.id}: Dipesan (klik untuk lihat di peta)` : `${block.id}: Dipesan`;
                 } else {
                     el.classList.add('bg-[#f1f5f9]', 'border-[#cbd5e1]', 'text-[#64748b]');
-                    el.title = hasPin ? `${block.id} — Terisi (klik untuk lihat di peta)` : `${block.id} — Terisi`;
+                    el.title = hasPin ? `${block.id}: Terisi (klik untuk lihat di peta)` : `${block.id}: Terisi`;
                 }
 
                 if (hasPin) {
                     const dot = document.createElement('span');
-                    dot.className = 'absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-600';
+                    dot.className = 'absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-600';
                     el.append(dot);
                     el.addEventListener('click', () => {
                         mapDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -251,7 +254,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     });
                 }
 
-                el.append(document.createTextNode(block.id));
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'w-full truncate text-center';
+                labelSpan.textContent = block.id;
+                el.append(labelSpan);
                 mapContainer.appendChild(el);
             });
         }
@@ -337,9 +343,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         fitBtn?.addEventListener('click', () => {
             if (currentBounds) {
-                map.fitBounds(currentBounds, { padding: [16, 16], maxZoom: 20 });
+                map.fitBounds(currentBounds, { padding: [8, 8], maxZoom: 23 });
             } else if (currentLocation?.latitude && currentLocation?.longitude) {
-                map.setView([currentLocation.latitude, currentLocation.longitude], 17);
+                map.setView([currentLocation.latitude, currentLocation.longitude], 18);
             }
         });
 
