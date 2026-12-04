@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\GraveBlock;
 use App\Models\HistoricalArticle;
 use App\Models\Location;
+use App\Models\LocationLandmark;
 use App\Models\ArticleCategory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
@@ -24,7 +27,9 @@ class MasterDataController extends Controller
     {
         $locations = Location::orderBy('name')->get();
         $selectedLocationCode = $request->query('location', $locations->first()->code ?? null);
-        $selectedLocation = $selectedLocationCode ? Location::find($selectedLocationCode) : null;
+        $selectedLocation = $selectedLocationCode
+            ? Location::with(['landmarks' => fn ($q) => $q->orderBy('type')->orderBy('name')])->find($selectedLocationCode)
+            : null;
         
         $blocks = [];
         if ($selectedLocationCode) {
@@ -113,6 +118,158 @@ class MasterDataController extends Controller
         \App\Models\ActivityLog::log('COORDINATE_UPDATE', "Updated coordinates for TPU {$location->name} (Lat: {$request->latitude}, Lng: {$request->longitude}).");
 
         return back()->with('success', 'Koordinat lokasi ' . $location->name . ' berhasil diperbarui.');
+    }
+
+    /**
+     * Update Pin Koordinat & Zona untuk Satu Blok Makam (AJAX)
+     */
+    public function updateBlockCoordinates(Request $request, GraveBlock $block): JsonResponse
+    {
+        $validated = $request->validate([
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'zone' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $hasLat = array_key_exists('latitude', $validated) && $validated['latitude'] !== null;
+        $hasLng = array_key_exists('longitude', $validated) && $validated['longitude'] !== null;
+
+        if ($hasLat !== $hasLng) {
+            return response()->json(['message' => 'Latitude dan longitude harus diisi bersamaan atau dikosongkan keduanya.'], 422);
+        }
+
+        $block->update([
+            'latitude' => $hasLat ? (float) $validated['latitude'] : null,
+            'longitude' => $hasLng ? (float) $validated['longitude'] : null,
+            'zone' => array_key_exists('zone', $validated)
+                ? (trim((string) $validated['zone']) !== '' ? trim((string) $validated['zone']) : null)
+                : $block->zone,
+        ]);
+
+        $action = $hasLat ? "Pinned block {$block->id} at ({$block->latitude}, {$block->longitude})." : "Cleared map pin for block {$block->id}.";
+        \App\Models\ActivityLog::log('BLOCK_PIN_UPDATE', $action);
+
+        return response()->json([
+            'block' => [
+                'id' => $block->id,
+                'location_code' => $block->location_code,
+                'status' => $block->status,
+                'latitude' => $block->latitude,
+                'longitude' => $block->longitude,
+                'zone' => $block->zone,
+            ],
+        ]);
+    }
+
+    /**
+     * Update Batas Kalibrasi Overlay Peta Drone (AJAX)
+     */
+    public function updateLocationMapBounds(Request $request, Location $location): JsonResponse
+    {
+        $validated = $request->validate([
+            'south' => ['required', 'numeric', 'between:-90,90'],
+            'west' => ['required', 'numeric', 'between:-180,180'],
+            'north' => ['required', 'numeric', 'between:-90,90'],
+            'east' => ['required', 'numeric', 'between:-180,180'],
+            'opacity' => ['nullable', 'numeric', 'between:0.1,1'],
+        ]);
+
+        $south = (float) $validated['south'];
+        $west = (float) $validated['west'];
+        $north = (float) $validated['north'];
+        $east = (float) $validated['east'];
+
+        if ($north <= $south || $east <= $west) {
+            return response()->json(['message' => 'Batas utara/timur harus lebih besar dari selatan/barat.'], 422);
+        }
+
+        $centerLat = round(($south + $north) / 2, 7);
+        $centerLng = round(($west + $east) / 2, 7);
+
+        $location->update([
+            'latitude' => $centerLat,
+            'longitude' => $centerLng,
+            'map_bounds' => [[round($south, 7), round($west, 7)], [round($north, 7), round($east, 7)]],
+            'map_default_opacity' => isset($validated['opacity']) ? round((float) $validated['opacity'], 2) : $location->map_default_opacity,
+        ]);
+
+        \App\Models\ActivityLog::log('MAP_BOUNDS_UPDATE', "Calibrated drone map bounds for TPU {$location->name}.");
+
+        return response()->json([
+            'location' => [
+                'code' => $location->code,
+                'latitude' => $location->latitude,
+                'longitude' => $location->longitude,
+                'map_bounds' => $location->map_bounds,
+                'map_default_opacity' => $location->map_default_opacity,
+            ],
+        ]);
+    }
+
+    /**
+     * Tambah Penanda / Landmark (Pintu Masuk, Parkir, Mushola, dll.)
+     */
+    public function storeLandmark(Request $request, Location $location): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'type' => ['required', 'string', Rule::in(array_keys(LocationLandmark::TYPES))],
+            'description' => ['nullable', 'string', 'max:500'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        $landmark = $location->landmarks()->create([
+            'name' => trim($validated['name']),
+            'type' => $validated['type'],
+            'description' => isset($validated['description']) && trim($validated['description']) !== '' ? trim($validated['description']) : null,
+            'latitude' => (float) $validated['latitude'],
+            'longitude' => (float) $validated['longitude'],
+        ]);
+
+        \App\Models\ActivityLog::log('LANDMARK_CREATE', "Created landmark '{$landmark->name}' ({$landmark->type}) at TPU {$location->name}.");
+
+        return response()->json(['landmark' => $landmark], 201);
+    }
+
+    /**
+     * Perbarui Penanda / Landmark
+     */
+    public function updateLandmark(Request $request, LocationLandmark $landmark): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            'type' => ['sometimes', 'required', 'string', Rule::in(array_keys(LocationLandmark::TYPES))],
+            'description' => ['nullable', 'string', 'max:500'],
+            'latitude' => ['sometimes', 'required', 'numeric', 'between:-90,90'],
+            'longitude' => ['sometimes', 'required', 'numeric', 'between:-180,180'],
+        ]);
+
+        if (array_key_exists('name', $validated)) {
+            $validated['name'] = trim($validated['name']);
+        }
+        if (array_key_exists('description', $validated)) {
+            $validated['description'] = trim((string) $validated['description']) !== '' ? trim((string) $validated['description']) : null;
+        }
+
+        $landmark->update($validated);
+
+        \App\Models\ActivityLog::log('LANDMARK_UPDATE', "Updated landmark '{$landmark->name}' (#{$landmark->id}).");
+
+        return response()->json(['landmark' => $landmark->fresh()]);
+    }
+
+    /**
+     * Hapus Penanda / Landmark
+     */
+    public function destroyLandmark(LocationLandmark $landmark): JsonResponse
+    {
+        $name = $landmark->name;
+        $landmark->delete();
+
+        \App\Models\ActivityLog::log('LANDMARK_DELETE', "Deleted landmark '{$name}'.");
+
+        return response()->json(['deleted' => true]);
     }
 
 

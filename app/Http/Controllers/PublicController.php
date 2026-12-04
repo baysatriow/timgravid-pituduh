@@ -13,7 +13,9 @@ class PublicController extends Controller
     public function index(): View
     {
         // 1. Data Lokasi untuk Dropdown Peta
-        $locations = Location::all(); 
+        $locations = Location::with(['landmarks' => fn ($q) => $q->orderBy('type')->orderBy('name')])
+            ->orderBy('name')
+            ->get(); 
 
         // 2. Artikel Unggulan (Featured & Published Only)
         $featuredArticles = HistoricalArticle::where('is_published', true)
@@ -71,10 +73,52 @@ class PublicController extends Controller
     // API Peta (Untuk JS di Landing Page)
     public function getBlockStatus(Request $request)
     {
-        $blocks = GraveBlock::select('id', 'location_code', 'status')
+        $blocks = GraveBlock::select('id', 'location_code', 'status', 'latitude', 'longitude', 'zone')
             ->where('location_code', $request->query('location'))
+            ->orderBy('id')
             ->get();
 
         return response()->json($blocks);
+    }
+
+    // API Peta Interaktif Publik (Lokasi + Overlay Drone + Blok + Landmark; tanpa data pribadi)
+    public function getMapData(Request $request)
+    {
+        $locationCode = $request->query('location');
+        $location = $locationCode
+            ? Location::with(['landmarks' => fn ($q) => $q->orderBy('type')->orderBy('name')])->find($locationCode)
+            : Location::with(['landmarks' => fn ($q) => $q->orderBy('type')->orderBy('name')])->orderBy('name')->first();
+
+        if (! $location) {
+            return response()->json(['location' => null, 'blocks' => [], 'landmarks' => []]);
+        }
+
+        $blocks = GraveBlock::select('id', 'location_code', 'status', 'latitude', 'longitude', 'zone')
+            ->where('location_code', $location->code)
+            ->orderBy('id')
+            ->get();
+
+        return response()->json([
+            'location' => [
+                'code' => $location->code,
+                'name' => $location->name,
+                'latitude' => $location->latitude,
+                'longitude' => $location->longitude,
+                'map_type' => $location->map_type,
+                'map_image_url' => $location->map_image_url,
+                'map_bounds' => $location->map_bounds,
+                'map_max_zoom' => $location->map_max_zoom ?? 22,
+                'map_default_opacity' => $location->map_default_opacity ?? 0.95,
+            ],
+            'blocks' => $blocks,
+            'landmarks' => $location->landmarks->map(fn ($lm) => [
+                'id' => $lm->id,
+                'name' => $lm->name,
+                'type' => $lm->type,
+                'description' => $lm->description,
+                'latitude' => $lm->latitude,
+                'longitude' => $lm->longitude,
+            ])->values(),
+        ]);
     }
 }
