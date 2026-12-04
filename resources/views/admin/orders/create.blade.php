@@ -300,9 +300,15 @@
                                 </div>
                             </div>
 
-                            <!-- Leaflet GIS Map -->
-                            <div class="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
-                                <div id="leaflet-map" class="w-full h-[300px] rounded-lg z-10"></div>
+                            <!-- Leaflet Drone Map Picker -->
+                            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                                <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <span class="font-bold text-slate-700">Peta Drone — Klik pin blok hijau/biru untuk memilih langsung</span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" @click="fitDroneBounds()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer">Fokus Area</button>
+                                    </div>
+                                </div>
+                                <div id="leaflet-map" class="w-full h-[380px] z-10"></div>
                             </div>
 
                             <div class="relative max-h-[400px] overflow-y-auto bg-slate-50 rounded-xl border border-slate-200 p-2">
@@ -509,11 +515,35 @@
                 }
 
                 try {
-                    this.leafletMap = L.map('leaflet-map').setView(defaultCenter, 16);
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 19,
-                        attribution: '© OpenStreetMap contributors'
+                    this.locationsMapMeta = @json($locations->keyBy('code')->map(fn ($loc) => [
+                        'code' => $loc->code,
+                        'name' => $loc->name,
+                        'latitude' => $loc->latitude,
+                        'longitude' => $loc->longitude,
+                        'map_type' => $loc->map_type ?? 'none',
+                        'map_image_url' => $loc->map_image_url,
+                        'map_bounds' => $loc->map_bounds,
+                        'map_max_zoom' => $loc->map_max_zoom ?? 22,
+                        'map_default_opacity' => $loc->map_default_opacity ?? 0.95,
+                        'landmarks' => $loc->landmarks->map(fn ($lm) => [
+                            'id' => $lm->id,
+                            'name' => $lm->name,
+                            'type' => $lm->type,
+                            'description' => $lm->description,
+                            'latitude' => $lm->latitude,
+                            'longitude' => $lm->longitude,
+                        ])->values()->all(),
+                    ]));
+                    this.leafletMap = L.map('leaflet-map', { center: defaultCenter, zoom: 19, maxZoom: 22 });
+                    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                        maxZoom: 22,
+                        maxNativeZoom: 19,
+                        attribution: 'Tiles © Esri'
                     }).addTo(this.leafletMap);
+                    this.blockLayer = L.layerGroup().addTo(this.leafletMap);
+                    this.landmarkLayer = L.layerGroup().addTo(this.leafletMap);
+                    this.droneOverlay = null;
+                    this.activeBounds = null;
                     
                     this.updateGISMap();
                 } catch(e) {
@@ -522,40 +552,87 @@
 
                 if (this.selectedLocation) this.fetchBlocks();
             },
+
+            fitDroneBounds() {
+                if (!this.leafletMap) return;
+                if (this.activeBounds) {
+                    this.leafletMap.fitBounds(this.activeBounds, { padding: [16, 16], maxZoom: 20 });
+                } else {
+                    const meta = this.locationsMapMeta?.[this.selectedLocation];
+                    if (meta?.latitude && meta?.longitude) {
+                        this.leafletMap.setView([meta.latitude, meta.longitude], 18);
+                    }
+                }
+            },
             
             updateGISMap() {
-                const selectEl = document.getElementById('location-selector');
-                if (!selectEl) return;
-                const selectedOption = selectEl.options[selectEl.selectedIndex];
-                if (!selectedOption) return;
+                if (!this.leafletMap) return;
+                const meta = this.locationsMapMeta?.[this.selectedLocation];
+                if (!meta) return;
 
-                const lat = parseFloat(selectedOption.getAttribute('data-lat'));
-                const lng = parseFloat(selectedOption.getAttribute('data-lng'));
+                if (this.droneOverlay) { this.leafletMap.removeLayer(this.droneOverlay); this.droneOverlay = null; }
+                if (this.currentMarker) { this.leafletMap.removeLayer(this.currentMarker); this.currentMarker = null; }
+                if (this.currentCircle) { this.leafletMap.removeLayer(this.currentCircle); this.currentCircle = null; }
+                if (this.landmarkLayer) this.landmarkLayer.clearLayers();
 
-                if (!isNaN(lat) && !isNaN(lng) && this.leafletMap) {
-                    const latLng = [lat, lng];
-                    this.leafletMap.flyTo(latLng, 16);
-                    
-                    if (this.currentMarker) this.leafletMap.removeLayer(this.currentMarker);
-                    if (this.currentCircle) this.leafletMap.removeLayer(this.currentCircle);
-                    
-                    const tpuName = selectedOption.text || 'Makam';
+                this.activeBounds = Array.isArray(meta.map_bounds) ? meta.map_bounds : null;
 
-                    this.currentMarker = L.marker(latLng).addTo(this.leafletMap)
-                        .bindPopup(`<b>TPU ${tpuName}</b><br>Batas estimasi wilayah makam.`)
-                        .openPopup();
-                    
-                    this.currentCircle = L.circle(latLng, {
-                        color: '#3D614C',
-                        fillColor: '#3D614C',
-                        fillOpacity: 0.15,
-                        radius: 120
+                if (meta.map_type === 'overlay' && meta.map_image_url && this.activeBounds) {
+                    this.droneOverlay = L.imageOverlay(meta.map_image_url, this.activeBounds, {
+                        opacity: meta.map_default_opacity ?? 0.95,
+                        interactive: false,
+                        zIndex: 200
                     }).addTo(this.leafletMap);
-
-                    setTimeout(() => {
-                        this.leafletMap.invalidateSize();
-                    }, 200);
+                    this.leafletMap.fitBounds(this.activeBounds, { padding: [16, 16], maxZoom: 20 });
+                } else if (meta.latitude && meta.longitude) {
+                    const latLng = [meta.latitude, meta.longitude];
+                    this.leafletMap.flyTo(latLng, 17);
+                    this.currentMarker = L.marker(latLng).addTo(this.leafletMap)
+                        .bindPopup(`<b>TPU ${meta.name}</b>`);
+                    this.currentCircle = L.circle(latLng, { color: '#3D614C', fillColor: '#3D614C', fillOpacity: 0.15, radius: 80 }).addTo(this.leafletMap);
                 }
+
+                const lmEmoji = { entrance: '🚪', parking: '🅿️', mosque: '🕌', office: '🏢', pathway: '🧭', landmark: '📍' };
+                const lmBg = { entrance: '#047857', parking: '#1d4ed8', mosque: '#0f766e', office: '#b45309', pathway: '#475569', landmark: '#6d28d9' };
+                (meta.landmarks || []).forEach(lm => {
+                    const icon = L.divIcon({
+                        className: 'timgravid-landmark-pin',
+                        html: `<div style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:9999px;background:${lmBg[lm.type] || '#6d28d9'};color:#fff;border:2px solid #fff;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,0.3);">${lmEmoji[lm.type] || '📍'} ${lm.name}</div>`,
+                        iconSize: null,
+                        iconAnchor: [42, 12]
+                    });
+                    L.marker([lm.latitude, lm.longitude], { icon, zIndexOffset: 500 }).addTo(this.landmarkLayer);
+                });
+
+                setTimeout(() => { this.leafletMap.invalidateSize(); }, 200);
+            },
+
+            renderOrderBlockPins() {
+                if (!this.leafletMap || !this.blockLayer) return;
+                this.blockLayer.clearLayers();
+                const colors = {
+                    available: { bg: '#10b981', border: '#065f46' },
+                    owned: { bg: '#3b82f6', border: '#1d4ed8' },
+                    occupied: { bg: '#64748b', border: '#334155' }
+                };
+                this.blocks.forEach(block => {
+                    if (block.latitude === null || block.longitude === null) return;
+                    const style = colors[block.map_status] || colors.occupied;
+                    const isSelected = this.selectedBlock === block.id;
+                    const ring = isSelected ? 'box-shadow:0 0 0 3px #fff, 0 0 0 6px #274636;' : 'box-shadow:0 2px 5px rgba(0,0,0,0.35);';
+                    const cursor = block.is_clickable ? 'cursor:pointer;' : 'cursor:not-allowed;opacity:0.6;';
+                    const icon = L.divIcon({
+                        className: 'timgravid-block-pin',
+                        html: `<div style="display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:8px;background:${style.bg};color:#fff;border:2px solid ${style.border};font-size:10px;font-weight:800;white-space:nowrap;${ring}${cursor}">${block.id}</div>`,
+                        iconSize: null,
+                        iconAnchor: [24, 11]
+                    });
+                    const marker = L.marker([block.latitude, block.longitude], { icon, zIndexOffset: isSelected ? 700 : 300 }).addTo(this.blockLayer);
+                    marker.bindTooltip(`${block.id} (${block.map_status === 'available' ? 'Tersedia' : (block.map_status === 'owned' ? 'Milik PJ' : 'Terisi')})`, { direction: 'top', offset: [0, -10] });
+                    if (block.is_clickable) {
+                        marker.on('click', () => this.selectBlock(block.id));
+                    }
+                });
             },
             
             checkCustomer(resetFields = true) {
@@ -614,11 +691,15 @@
                     .then(data => { 
                         this.blocks = data; 
                         if (data.some(block => block.map_status === 'owned')) { this.customerHasGrave = true; }
+                        this.renderOrderBlockPins();
                         this.isLoading = false; 
                     });
             },
             
-            selectBlock(blockId) { this.selectedBlock = blockId; }
+            selectBlock(blockId) {
+                this.selectedBlock = blockId;
+                this.renderOrderBlockPins();
+            }
         }
     }
 

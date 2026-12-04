@@ -72,7 +72,7 @@
     isLoading: false, 
     
     // Data Detail Blok
-    activeBlock: { id: '', status: '', location: '', burial_date: null, orders: [] },
+    activeBlock: { id: '', status: '', location: '', burial_date: null, latitude: null, longitude: null, zone: null, orders: [] },
     
     // Data Input Tambah Blok
     newBlockNumber: '', 
@@ -95,7 +95,7 @@
         this.isLoading = true;
         event.target.form.submit();
     }
-}">
+}" @open-admin-block-detail.window="openDetail($event.detail)">
 
     <!-- HEADER: JUDUL & TOMBOL TAMBAH -->
     <div class="mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -152,7 +152,17 @@
                 </div>
             @endif
 
-            <!-- 3. Legenda -->
+            <!-- 3. Penanda Lokasi (Pintu Masuk & Fasilitas) -->
+            @if($selectedLocation)
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 border-b border-slate-100 pb-2">Penanda Pintu Masuk &amp; Fasilitas</h4>
+                    <div id="admin-landmark-list" class="space-y-2 max-h-56 overflow-y-auto">
+                        <p class="text-xs text-slate-400 italic">Memuat penanda...</p>
+                    </div>
+                </div>
+            @endif
+
+            <!-- 4. Legenda -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-5 border-b border-slate-100 pb-2">Legenda Peta</h4>
                 <div class="flex flex-col gap-3">
@@ -199,9 +209,128 @@
             @endif
 
             @if($selectedLocation && $selectedLocation->latitude && $selectedLocation->longitude)
-                <!-- Leaflet GIS Map -->
-                <div class="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
-                    <div id="leaflet-map" class="w-full h-[300px] rounded-lg z-10"></div>
+                @php
+                    $mapBlocksPayload = collect($blocks ?? [])->map(function ($block) {
+                        $burialDate = $block->last_burial_date
+                            ? \Carbon\Carbon::parse($block->last_burial_date)->translatedFormat('d F Y')
+                            : '-';
+
+                        return [
+                            'id' => $block->id,
+                            'status' => $block->status,
+                            'burial_date' => $burialDate,
+                            'latitude' => $block->latitude,
+                            'longitude' => $block->longitude,
+                            'zone' => $block->zone,
+                            'orders' => $block->orders->map(fn ($order) => [
+                                'id' => $order->id,
+                                'deceased_name' => $order->deceased_name,
+                                'pj_name' => $order->customer->name ?? '-',
+                                'url' => route('orders.show', $order->id),
+                            ])->values()->all(),
+                        ];
+                    })->values()->all();
+
+                    $adminMapConfig = [
+                        'location' => [
+                            'code' => $selectedLocation->code,
+                            'name' => $selectedLocation->name,
+                            'latitude' => $selectedLocation->latitude,
+                            'longitude' => $selectedLocation->longitude,
+                            'map_type' => $selectedLocation->map_type ?? 'none',
+                            'map_image_url' => $selectedLocation->map_image_url,
+                            'map_bounds' => $selectedLocation->map_bounds,
+                            'map_max_zoom' => $selectedLocation->map_max_zoom ?? 22,
+                            'map_default_opacity' => $selectedLocation->map_default_opacity ?? 0.95,
+                        ],
+                        'blocks' => $mapBlocksPayload,
+                        'landmarks' => $selectedLocation->landmarks->map(fn ($lm) => [
+                            'id' => $lm->id,
+                            'name' => $lm->name,
+                            'type' => $lm->type,
+                            'description' => $lm->description,
+                            'latitude' => $lm->latitude,
+                            'longitude' => $lm->longitude,
+                        ])->values()->all(),
+                        'blockCoordUrlTemplate' => url('/app/master-data/blok-makam/__BLOCK__/koordinat'),
+                        'mapBoundsUrl' => route('locations.update_map_bounds', $selectedLocation->code),
+                        'landmarkStoreUrl' => route('locations.landmarks.store', $selectedLocation->code),
+                        'landmarkUpdateUrlTemplate' => url('/app/master-data/landmarks/__LANDMARK__'),
+                        'landmarkDeleteUrlTemplate' => url('/app/master-data/landmarks/__LANDMARK__'),
+                    ];
+                @endphp
+
+                <!-- PETA DRONE INTERAKTIF & TOOL PLOTTING -->
+                <div id="admin-drone-map-root" data-csrf="{{ csrf_token() }}" data-config='@json($adminMapConfig)'>
+                    <div id="admin-map-shell" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <!-- Toolbar Mode & Kontrol -->
+                        <div class="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/80 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button type="button" data-map-mode="view" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-transparent bg-[#274636] text-white shadow-sm transition cursor-pointer">Lihat Peta</button>
+                                    <button type="button" data-map-mode="pin-block" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">📍 Pin Blok</button>
+                                    <button type="button" data-map-mode="add-landmark" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">🚪 Tambah Penanda</button>
+                                    @if($selectedLocation->map_type === 'overlay' && $selectedLocation->map_image_url)
+                                        <button type="button" data-map-mode="calibrate" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">📐 Kalibrasi Foto</button>
+                                    @endif
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="admin-plotted-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">0 / {{ count($blocks) }} blok ter-pin</span>
+                                    <button type="button" id="btn-fit-drone" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Fokus Area</button>
+                                    <button type="button" id="btn-toggle-fullscreen" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Layar Penuh</button>
+                                </div>
+                            </div>
+
+                            <!-- Bar Filter, Cari, Basemap & Transparansi -->
+                            <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200/70">
+                                <input type="text" id="admin-map-block-search" placeholder="Cari kode blok / zona..." class="w-44 sm:w-52 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
+                                <select id="admin-map-status-filter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                                    <option value="all">Semua Status</option>
+                                    <option value="available">Tersedia</option>
+                                    <option value="reserved">Dipesan</option>
+                                    <option value="occupied_1">Terisi 1</option>
+                                    <option value="occupied_2">Terisi 2</option>
+                                    <option value="occupied_3">Penuh</option>
+                                </select>
+                                <select id="admin-basemap-select" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                                    <option value="satellite">Basemap: Satelit</option>
+                                    <option value="street">Basemap: Peta Jalan</option>
+                                </select>
+                                @if($selectedLocation->map_type === 'overlay' && $selectedLocation->map_image_url)
+                                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 ml-auto">
+                                        <span class="font-semibold">Foto Drone:</span>
+                                        <input type="range" id="admin-drone-opacity" min="0" max="100" value="{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}" class="w-24 accent-[#274636] cursor-pointer" />
+                                        <span id="admin-drone-opacity-val" class="font-mono text-[11px] font-bold text-slate-700 w-9">{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}%</span>
+                                    </label>
+                                @endif
+                            </div>
+
+                            <!-- Panel Kontekstual: Mode Pin Blok -->
+                            <div id="pin-block-panel" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center gap-2.5">
+                                <span class="text-xs font-bold text-emerald-900">Pilih blok lalu klik di atas foto drone (atau geser pin):</span>
+                                <select id="pin-block-select" class="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 min-w-[190px]"></select>
+                                <input type="text" id="pin-block-zone" maxlength="50" placeholder="Zona (opsional, mis. Utara)" class="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs text-slate-700 w-44" />
+                            </div>
+
+                            <!-- Panel Kontekstual: Mode Tambah Penanda -->
+                            <div id="add-landmark-panel" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                                Klik titik mana saja di atas peta untuk menambahkan <strong>Pintu Masuk, Area Parkir, Mushola, atau Patokan</strong>. Penanda yang sudah ada juga bisa digeser (drag).
+                            </div>
+
+                            <!-- Panel Kontekstual: Mode Kalibrasi Foto Drone -->
+                            <div id="calibrate-panel" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs text-rose-900 font-medium">Geser dua penanda merah <strong>↙ SW</strong> dan <strong>↗ NE</strong> hingga foto drone sejajar pas di atas peta satelit, lalu klik simpan.</span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="btn-cancel-calibration" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-rose-200 text-rose-700 hover:bg-rose-100 cursor-pointer">Batal</button>
+                                    <button type="button" id="btn-save-calibration" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#274636] text-white hover:bg-[#1d382a] cursor-pointer">Simpan Kalibrasi</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Leaflet Canvas -->
+                        <div id="leaflet-map" class="w-full h-[500px] z-10"></div>
+                    </div>
                 </div>
             @endif
 
@@ -231,6 +360,9 @@
                                     'id' => $block->id,
                                     'status' => $block->status,
                                     'burial_date' => $burialDate,
+                                    'latitude' => $block->latitude,
+                                    'longitude' => $block->longitude,
+                                    'zone' => $block->zone,
                                     'orders' => $block->orders->map(function($order) {
                                         return [
                                             'id' => $order->id,
@@ -244,7 +376,10 @@
                             
                             <div @click='openDetail(@json($blockData))' 
                                  class="map-block {{ $cssClass }}" 
-                                 title="ID: {{ $block->id }}">
+                                 title="ID: {{ $block->id }}{{ $block->latitude ? ' (Sudah di-pin di peta)' : '' }}">
+                                @if($block->latitude && $block->longitude)
+                                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-white" title="Sudah memiliki pin di peta"></span>
+                                @endif
                                 <span>{{ $block->id }}</span>
                             </div>
                         @endforeach
@@ -332,6 +467,19 @@
                                 </div>
                             </a>
                         </template>
+                    </div>
+
+                    <!-- Info Pin Peta -->
+                    <div x-show="activeBlock.latitude && activeBlock.longitude" class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 mb-6 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Lokasi Pin di Peta Drone</p>
+                            <p class="text-xs font-mono text-slate-700 mt-0.5" x-text="activeBlock.latitude + ', ' + activeBlock.longitude + (activeBlock.zone ? ' · Zona ' + activeBlock.zone : '')"></p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a :href="'https://www.google.com/maps/dir/?api=1&destination=' + activeBlock.latitude + ',' + activeBlock.longitude" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-[#274636] hover:bg-[#1d382a] text-white text-xs font-bold transition">Rute Maps</a>
+                            <button type="button" @click="window.dispatchEvent(new CustomEvent('focus-admin-block-on-map', { detail: { id: activeBlock.id } })); showDetailModal = false;" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold transition cursor-pointer">Lihat di Peta</button>
+                            <button type="button" @click="window.dispatchEvent(new CustomEvent('clear-admin-block-pin', { detail: { id: activeBlock.id } })); activeBlock.latitude = null; activeBlock.longitude = null;" class="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer">Hapus Pin</button>
+                        </div>
                     </div>
 
                     <!-- Form Update Status -->
@@ -469,40 +617,4 @@
         </div>
     </div>
 </div>
-
-@if($selectedLocation && $selectedLocation->latitude && $selectedLocation->longitude)
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const lat = {{ $selectedLocation->latitude }};
-        const lng = {{ $selectedLocation->longitude }};
-        const locationName = "{{ $selectedLocation->name }}";
-
-        try {
-            const map = L.map('leaflet-map').setView([lat, lng], 16);
-            
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '© OpenStreetMap contributors'
-            }).addTo(map);
-
-            L.marker([lat, lng]).addTo(map)
-                .bindPopup(`<b>TPU ${locationName}</b><br>Koordinat: ${lat}, ${lng}`)
-                .openPopup();
-            
-            L.circle([lat, lng], {
-                color: '#3D614C',
-                fillColor: '#3D614C',
-                fillOpacity: 0.15,
-                radius: 120
-            }).addTo(map);
-
-            setTimeout(() => {
-                map.invalidateSize();
-            }, 200);
-        } catch(e) {
-            console.error("Failed to initialize Leaflet map:", e);
-        }
-    });
-</script>
-@endif
 @endsection

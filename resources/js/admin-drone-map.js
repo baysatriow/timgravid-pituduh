@@ -1,0 +1,613 @@
+import {
+    BLOCK_STATUS_STYLES,
+    LANDMARK_STYLES,
+    createBaseLayers,
+    createBlockDivIcon,
+    createLandmarkDivIcon,
+    escapeHtml,
+    googleMapsDirectionsUrl,
+} from './map-helpers';
+
+function initAdminDroneMap() {
+    const root = document.getElementById('admin-drone-map-root');
+    if (!root || typeof window.L === 'undefined') return;
+
+    const L = window.L;
+    const config = JSON.parse(root.dataset.config || '{}');
+    const csrf = root.dataset.csrf || '';
+    const locationData = config.location;
+    if (!locationData || !locationData.latitude || !locationData.longitude) return;
+
+    let blocks = Array.isArray(config.blocks) ? config.blocks : [];
+    let landmarks = Array.isArray(config.landmarks) ? config.landmarks : [];
+    let activeMode = 'view'; // 'view' | 'pin-block' | 'add-landmark' | 'calibrate'
+    let activeFilter = 'all';
+    let searchTerm = '';
+
+    const mapEl = document.getElementById('leaflet-map');
+    const mapWrapper = document.getElementById('admin-map-shell');
+    const modeButtons = root.querySelectorAll('[data-map-mode]');
+    const pinPanel = document.getElementById('pin-block-panel');
+    const pinSelect = document.getElementById('pin-block-select');
+    const pinZoneInput = document.getElementById('pin-block-zone');
+    const landmarkPanel = document.getElementById('add-landmark-panel');
+    const calibratePanel = document.getElementById('calibrate-panel');
+    const saveBoundsBtn = document.getElementById('btn-save-calibration');
+    const cancelCalibrateBtn = document.getElementById('btn-cancel-calibration');
+    const basemapSelect = document.getElementById('admin-basemap-select');
+    const opacitySlider = document.getElementById('admin-drone-opacity');
+    const opacityValue = document.getElementById('admin-drone-opacity-val');
+    const fitBtn = document.getElementById('btn-fit-drone');
+    const fullscreenBtn = document.getElementById('btn-toggle-fullscreen');
+    const statusFilterEl = document.getElementById('admin-map-status-filter');
+    const searchInputEl = document.getElementById('admin-map-block-search');
+    const plottedCountEl = document.getElementById('admin-plotted-count');
+    const landmarkListEl = document.getElementById('admin-landmark-list');
+
+    const maxZoom = locationData.map_max_zoom || 22;
+    const map = L.map(mapEl, {
+        center: [locationData.latitude, locationData.longitude],
+        zoom: 19,
+        maxZoom,
+        zoomControl: true,
+    });
+
+    const baseLayers = createBaseLayers(L);
+    let currentBase = baseLayers.satellite.addTo(map);
+
+    let droneOverlay = null;
+    let currentBounds = Array.isArray(locationData.map_bounds) ? locationData.map_bounds : null;
+    let currentOpacity = typeof locationData.map_default_opacity === 'number' ? locationData.map_default_opacity : 0.95;
+
+    if (locationData.map_type === 'overlay' && locationData.map_image_url && currentBounds) {
+        droneOverlay = L.imageOverlay(locationData.map_image_url, currentBounds, {
+            opacity: currentOpacity,
+            interactive: false,
+            zIndex: 200,
+        }).addTo(map);
+        map.fitBounds(currentBounds, { padding: [18, 18], maxZoom: 20 });
+    } else {
+        map.setView([locationData.latitude, locationData.longitude], 18);
+    }
+
+    const blockLayer = L.layerGroup().addTo(map);
+    const landmarkLayer = L.layerGroup().addTo(map);
+    const calibrationLayer = L.layerGroup().addTo(map);
+    const blockMarkers = new Map();
+
+    async function apiJson(url, method, payload = null) {
+        const res = await fetch(url, {
+            method,
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrf,
+                ...(payload ? { 'Content-Type': 'application/json' } : {}),
+            },
+            ...(payload ? { body: JSON.stringify(payload) } : {}),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.message || `Gagal memproses permintaan (${res.status})`);
+        }
+        return data;
+    }
+
+    function toast(title, icon = 'success') {
+        if (window.Swal) {
+            window.Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon,
+                title,
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true,
+            });
+        }
+    }
+
+    function updatePlottedCount() {
+        if (!plottedCountEl) return;
+        const count = blocks.filter((b) => b.latitude !== null && b.longitude !== null).length;
+        plottedCountEl.textContent = `${count} / ${blocks.length} blok ter-pin`;
+    }
+
+    function populateBlockSelect(preserveId = null) {
+        if (!pinSelect) return;
+        const currentVal = preserveId ?? pinSelect.value;
+        pinSelect.innerHTML = '';
+
+        const unpinned = blocks.filter((b) => b.latitude === null || b.longitude === null);
+        const pinned = blocks.filter((b) => b.latitude !== null && b.longitude !== null);
+
+        if (unpinned.length > 0) {
+            const grp1 = document.createElement('optgroup');
+            grp1.label = `Belum di-pin (${unpinned.length})`;
+            unpinned.forEach((b) => {
+                const opt = document.createElement('option');
+                opt.value = b.id;
+                opt.textContent = `${b.id} — ${(BLOCK_STATUS_STYLES[b.status]?.label || b.status)}`;
+                grp1.append(opt);
+            });
+            pinSelect.append(grp1);
+        }
+
+        if (pinned.length > 0) {
+            const grp2 = document.createElement('optgroup');
+            grp2.label = `Sudah di-pin (${pinned.length})`;
+            pinned.forEach((b) => {
+                const opt = document.createElement('option');
+                opt.value = b.id;
+                opt.textContent = `✓ ${b.id}${b.zone ? ` (${b.zone})` : ''}`;
+                grp2.append(opt);
+            });
+            pinSelect.append(grp2);
+        }
+
+        if (currentVal && blocks.some((b) => b.id === currentVal)) {
+            pinSelect.value = currentVal;
+        } else if (unpinned.length > 0) {
+            pinSelect.value = unpinned[0].id;
+        }
+    }
+
+    function renderBlocks() {
+        blockLayer.clearLayers();
+        blockMarkers.clear();
+
+        blocks.forEach((block) => {
+            if (block.latitude === null || block.longitude === null) return;
+            if (activeFilter !== 'all' && block.status !== activeFilter) return;
+            if (searchTerm && !block.id.toLowerCase().includes(searchTerm) && !(block.zone || '').toLowerCase().includes(searchTerm)) {
+                return;
+            }
+
+            const marker = L.marker([block.latitude, block.longitude], {
+                icon: createBlockDivIcon(L, block),
+                draggable: activeMode === 'pin-block',
+                zIndexOffset: 300,
+            });
+
+            marker.on('click', () => {
+                if (activeMode === 'pin-block') {
+                    if (pinSelect) pinSelect.value = block.id;
+                    if (pinZoneInput) pinZoneInput.value = block.zone || '';
+                    toast(`Blok ${block.id} dipilih — geser pin atau klik lokasi baru`, 'info');
+                    return;
+                }
+                if (activeMode === 'view') {
+                    window.dispatchEvent(new CustomEvent('open-admin-block-detail', { detail: block }));
+                }
+            });
+
+            marker.on('dragend', async (e) => {
+                const pos = e.target.getLatLng();
+                try {
+                    const url = config.blockCoordUrlTemplate.replace('__BLOCK__', encodeURIComponent(block.id));
+                    const res = await apiJson(url, 'PATCH', {
+                        latitude: Number(pos.lat.toFixed(7)),
+                        longitude: Number(pos.lng.toFixed(7)),
+                        zone: block.zone || null,
+                    });
+                    block.latitude = res.block.latitude;
+                    block.longitude = res.block.longitude;
+                    toast(`Posisi blok ${block.id} diperbarui`);
+                } catch (err) {
+                    marker.setLatLng([block.latitude, block.longitude]);
+                    toast(err.message, 'error');
+                }
+            });
+
+            marker.bindTooltip(
+                `<strong>${escapeHtml(block.id)}</strong> · ${escapeHtml(BLOCK_STATUS_STYLES[block.status]?.label || block.status)}${block.zone ? ` (${escapeHtml(block.zone)})` : ''}`,
+                { direction: 'top', offset: [0, -10] },
+            );
+
+            marker.addTo(blockLayer);
+            blockMarkers.set(block.id, marker);
+        });
+
+        updatePlottedCount();
+    }
+
+    function renderLandmarkList() {
+        if (!landmarkListEl) return;
+        landmarkListEl.innerHTML = '';
+
+        if (landmarks.length === 0) {
+            landmarkListEl.innerHTML = '<p class="text-xs text-slate-400 italic">Belum ada penanda. Gunakan mode <strong>Penanda</strong> untuk menandai Pintu Masuk, Parkir, atau Mushola.</p>';
+            return;
+        }
+
+        landmarks.forEach((lm) => {
+            const style = LANDMARK_STYLES[lm.type] || LANDMARK_STYLES.landmark;
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-slate-100/80 transition';
+
+            const infoBtn = document.createElement('button');
+            infoBtn.type = 'button';
+            infoBtn.className = 'flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer';
+            infoBtn.innerHTML = `<span class="text-sm shrink-0">${style.emoji}</span><span class="min-w-0"><span class="block text-xs font-bold text-slate-800 truncate">${escapeHtml(lm.name)}</span><span class="block text-[10px] text-slate-500">${escapeHtml(style.label)}</span></span>`;
+            infoBtn.addEventListener('click', () => {
+                map.flyTo([lm.latitude, lm.longitude], Math.min(maxZoom, 21), { duration: 0.5 });
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = 'Hapus penanda';
+            delBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0 cursor-pointer';
+            delBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>';
+            delBtn.addEventListener('click', () => deleteLandmark(lm));
+
+            row.append(infoBtn, delBtn);
+            landmarkListEl.append(row);
+        });
+    }
+
+    async function deleteLandmark(lm) {
+        let confirmed = true;
+        if (window.Swal) {
+            const r = await window.Swal.fire({
+                title: 'Hapus Penanda?',
+                text: `Penanda "${lm.name}" akan dihapus dari peta.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#b91c1c',
+            });
+            confirmed = r.isConfirmed;
+        }
+        if (!confirmed) return;
+
+        try {
+            const url = config.landmarkDeleteUrlTemplate.replace('__LANDMARK__', encodeURIComponent(lm.id));
+            await apiJson(url, 'DELETE');
+            landmarks = landmarks.filter((item) => item.id !== lm.id);
+            renderLandmarks();
+            toast(`Penanda "${lm.name}" dihapus`);
+        } catch (err) {
+            toast(err.message, 'error');
+        }
+    }
+
+    function renderLandmarks() {
+        landmarkLayer.clearLayers();
+
+        landmarks.forEach((lm) => {
+            const style = LANDMARK_STYLES[lm.type] || LANDMARK_STYLES.landmark;
+            const marker = L.marker([lm.latitude, lm.longitude], {
+                icon: createLandmarkDivIcon(L, lm),
+                draggable: activeMode === 'add-landmark',
+                zIndexOffset: 600,
+            });
+
+            const popupHtml = `
+                <div style="min-width:190px;font-family:Inter,sans-serif;">
+                    <div style="font-size:11px;font-weight:700;color:${style.bg};text-transform:uppercase;letter-spacing:0.04em;">${style.emoji} ${escapeHtml(style.label)}</div>
+                    <div style="font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;">${escapeHtml(lm.name)}</div>
+                    ${lm.description ? `<p style="font-size:12px;color:#475569;margin:6px 0 0;">${escapeHtml(lm.description)}</p>` : ''}
+                    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+                        <a href="${googleMapsDirectionsUrl(lm.latitude, lm.longitude)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:8px;background:#274636;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Rute Google Maps</a>
+                    </div>
+                </div>
+            `;
+            marker.bindPopup(popupHtml);
+
+            marker.on('dragend', async (e) => {
+                const pos = e.target.getLatLng();
+                try {
+                    const url = config.landmarkUpdateUrlTemplate.replace('__LANDMARK__', encodeURIComponent(lm.id));
+                    const res = await apiJson(url, 'PUT', {
+                        latitude: Number(pos.lat.toFixed(7)),
+                        longitude: Number(pos.lng.toFixed(7)),
+                    });
+                    lm.latitude = res.landmark.latitude;
+                    lm.longitude = res.landmark.longitude;
+                    toast(`Posisi "${lm.name}" diperbarui`);
+                } catch (err) {
+                    marker.setLatLng([lm.latitude, lm.longitude]);
+                    toast(err.message, 'error');
+                }
+            });
+
+            marker.addTo(landmarkLayer);
+        });
+
+        renderLandmarkList();
+    }
+
+    // Calibration handles (SW and NE corners)
+    let swHandle = null;
+    let neHandle = null;
+    let savedBoundsSnapshot = null;
+
+    function startCalibration() {
+        calibrationLayer.clearLayers();
+        if (!droneOverlay || !currentBounds) {
+            toast('Lokasi ini belum memiliki overlay foto drone.', 'info');
+            setMode('view');
+            return;
+        }
+        savedBoundsSnapshot = [
+            [...currentBounds[0]],
+            [...currentBounds[1]],
+        ];
+
+        const makeCornerIcon = (label) =>
+            L.divIcon({
+                className: 'timgravid-cal-handle',
+                html: `<div style="padding:3px 7px;border-radius:9999px;background:#dc2626;color:#fff;border:2px solid #fff;font-size:10px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,0.4);cursor:grab;white-space:nowrap;">${label}</div>`,
+                iconSize: null,
+                iconAnchor: [28, 12],
+            });
+
+        swHandle = L.marker(currentBounds[0], { draggable: true, icon: makeCornerIcon('↙ SW'), zIndexOffset: 900 }).addTo(calibrationLayer);
+        neHandle = L.marker(currentBounds[1], { draggable: true, icon: makeCornerIcon('↗ NE'), zIndexOffset: 900 }).addTo(calibrationLayer);
+
+        const syncBounds = () => {
+            const sw = swHandle.getLatLng();
+            const ne = neHandle.getLatLng();
+            if (ne.lat > sw.lat && ne.lng > sw.lng) {
+                currentBounds = [
+                    [Number(sw.lat.toFixed(7)), Number(sw.lng.toFixed(7))],
+                    [Number(ne.lat.toFixed(7)), Number(ne.lng.toFixed(7))],
+                ];
+                droneOverlay.setBounds(currentBounds);
+            }
+        };
+
+        swHandle.on('drag', syncBounds);
+        neHandle.on('drag', syncBounds);
+    }
+
+    function stopCalibration(revert = false) {
+        calibrationLayer.clearLayers();
+        if (revert && savedBoundsSnapshot && droneOverlay) {
+            currentBounds = savedBoundsSnapshot;
+            droneOverlay.setBounds(currentBounds);
+        }
+        swHandle = null;
+        neHandle = null;
+    }
+
+    function setMode(mode) {
+        if (activeMode === 'calibrate' && mode !== 'calibrate') {
+            stopCalibration(true);
+        }
+
+        activeMode = mode;
+        modeButtons.forEach((btn) => {
+            const isActive = btn.dataset.mapMode === mode;
+            btn.classList.toggle('bg-[#274636]', isActive);
+            btn.classList.toggle('text-white', isActive);
+            btn.classList.toggle('shadow-sm', isActive);
+            btn.classList.toggle('bg-white', !isActive);
+            btn.classList.toggle('text-slate-700', !isActive);
+            btn.classList.toggle('border-slate-200', !isActive);
+        });
+
+        pinPanel?.classList.toggle('hidden', mode !== 'pin-block');
+        landmarkPanel?.classList.toggle('hidden', mode !== 'add-landmark');
+        calibratePanel?.classList.toggle('hidden', mode !== 'calibrate');
+
+        mapEl.style.cursor = mode === 'pin-block' || mode === 'add-landmark' ? 'crosshair' : '';
+
+        if (mode === 'calibrate') {
+            startCalibration();
+        }
+        renderBlocks();
+        renderLandmarks();
+    }
+
+    modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mapMode));
+    });
+
+    // Map click handler for pinning blocks or adding landmarks
+    map.on('click', async (e) => {
+        const lat = Number(e.latlng.lat.toFixed(7));
+        const lng = Number(e.latlng.lng.toFixed(7));
+
+        if (activeMode === 'pin-block') {
+            const blockId = pinSelect?.value;
+            if (!blockId) {
+                toast('Pilih blok terlebih dahulu.', 'warning');
+                return;
+            }
+            const zone = pinZoneInput?.value?.trim() || null;
+            try {
+                const url = config.blockCoordUrlTemplate.replace('__BLOCK__', encodeURIComponent(blockId));
+                const res = await apiJson(url, 'PATCH', { latitude: lat, longitude: lng, zone });
+                const target = blocks.find((b) => b.id === blockId);
+                if (target) {
+                    target.latitude = res.block.latitude;
+                    target.longitude = res.block.longitude;
+                    target.zone = res.block.zone;
+                }
+                renderBlocks();
+                // Auto-advance to next unpinned block
+                const nextUnpinned = blocks.find((b) => b.latitude === null || b.longitude === null);
+                populateBlockSelect(nextUnpinned ? nextUnpinned.id : blockId);
+                toast(`Blok ${blockId} berhasil di-pin!`);
+            } catch (err) {
+                toast(err.message, 'error');
+            }
+            return;
+        }
+
+        if (activeMode === 'add-landmark') {
+            if (!window.Swal) return;
+            const typeOptions = Object.entries(LANDMARK_STYLES)
+                .map(([key, val]) => `<option value="${key}">${val.emoji} ${val.label}</option>`)
+                .join('');
+
+            const result = await window.Swal.fire({
+                title: 'Tambah Penanda Lokasi',
+                html: `
+                    <div class="text-left space-y-3 mt-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Penanda</label>
+                            <select id="swal-lm-type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">${typeOptions}</select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Penanda</label>
+                            <input id="swal-lm-name" type="text" maxlength="120" placeholder="Contoh: Pintu Masuk Utama Jl. Karang Anyar" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan (opsional)</label>
+                            <textarea id="swal-lm-desc" rows="2" maxlength="500" placeholder="Contoh: Akses masuk mobil dan motor" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Simpan Penanda',
+                cancelButtonText: 'Batal',
+                preConfirm: () => {
+                    const name = document.getElementById('swal-lm-name')?.value?.trim();
+                    const type = document.getElementById('swal-lm-type')?.value;
+                    const description = document.getElementById('swal-lm-desc')?.value?.trim() || null;
+                    if (!name) {
+                        window.Swal.showValidationMessage('Nama penanda wajib diisi.');
+                        return false;
+                    }
+                    return { name, type, description };
+                },
+            });
+
+            if (!result.isConfirmed || !result.value) return;
+
+            try {
+                const res = await apiJson(config.landmarkStoreUrl, 'POST', {
+                    ...result.value,
+                    latitude: lat,
+                    longitude: lng,
+                });
+                landmarks.push(res.landmark);
+                renderLandmarks();
+                toast(`Penanda "${res.landmark.name}" ditambahkan!`);
+            } catch (err) {
+                toast(err.message, 'error');
+            }
+        }
+    });
+
+    // Save / cancel calibration
+    saveBoundsBtn?.addEventListener('click', async () => {
+        if (!currentBounds) return;
+        try {
+            await apiJson(config.mapBoundsUrl, 'PUT', {
+                south: currentBounds[0][0],
+                west: currentBounds[0][1],
+                north: currentBounds[1][0],
+                east: currentBounds[1][1],
+                opacity: currentOpacity,
+            });
+            savedBoundsSnapshot = [
+                [...currentBounds[0]],
+                [...currentBounds[1]],
+            ];
+            stopCalibration(false);
+            setMode('view');
+            toast('Kalibrasi posisi foto drone tersimpan!');
+        } catch (err) {
+            toast(err.message, 'error');
+        }
+    });
+
+    cancelCalibrateBtn?.addEventListener('click', () => {
+        stopCalibration(true);
+        setMode('view');
+    });
+
+    // Controls: Basemap, Opacity, Fit, Fullscreen, Filter, Search
+    basemapSelect?.addEventListener('change', (e) => {
+        map.removeLayer(currentBase);
+        currentBase = e.target.value === 'street' ? baseLayers.street : baseLayers.satellite;
+        currentBase.addTo(map);
+    });
+
+    opacitySlider?.addEventListener('input', (e) => {
+        currentOpacity = Number(e.target.value) / 100;
+        if (opacityValue) opacityValue.textContent = `${e.target.value}%`;
+        if (droneOverlay) droneOverlay.setOpacity(currentOpacity);
+    });
+
+    fitBtn?.addEventListener('click', () => {
+        if (currentBounds) {
+            map.fitBounds(currentBounds, { padding: [18, 18], maxZoom: 20 });
+        } else {
+            map.setView([locationData.latitude, locationData.longitude], 18);
+        }
+    });
+
+    fullscreenBtn?.addEventListener('click', () => {
+        if (!mapWrapper) return;
+        const isFs = mapWrapper.classList.toggle('fixed');
+        mapWrapper.classList.toggle('inset-0', isFs);
+        mapWrapper.classList.toggle('z-[9990]', isFs);
+        mapWrapper.classList.toggle('bg-white', isFs);
+        mapWrapper.classList.toggle('p-4', isFs);
+        mapWrapper.classList.toggle('flex', isFs);
+        mapWrapper.classList.toggle('flex-col', isFs);
+        mapEl.classList.toggle('h-[500px]', !isFs);
+        mapEl.classList.toggle('flex-1', isFs);
+        fullscreenBtn.textContent = isFs ? 'Tutup Layar Penuh' : 'Layar Penuh';
+        setTimeout(() => map.invalidateSize(), 120);
+    });
+
+    statusFilterEl?.addEventListener('change', (e) => {
+        activeFilter = e.target.value;
+        renderBlocks();
+    });
+
+    searchInputEl?.addEventListener('input', (e) => {
+        searchTerm = e.target.value.trim().toLowerCase();
+        renderBlocks();
+        if (searchTerm) {
+            const exact = blocks.find((b) => b.id.toLowerCase() === searchTerm && b.latitude !== null);
+            if (exact) {
+                map.flyTo([exact.latitude, exact.longitude], Math.min(maxZoom, 21), { duration: 0.45 });
+            }
+        }
+    });
+
+    // Listen for "Clear Pin" action from detail modal
+    window.addEventListener('clear-admin-block-pin', async (e) => {
+        const blockId = e.detail?.id;
+        if (!blockId) return;
+        try {
+            const url = config.blockCoordUrlTemplate.replace('__BLOCK__', encodeURIComponent(blockId));
+            await apiJson(url, 'PATCH', { latitude: null, longitude: null });
+            const target = blocks.find((b) => b.id === blockId);
+            if (target) {
+                target.latitude = null;
+                target.longitude = null;
+            }
+            renderBlocks();
+            populateBlockSelect(blockId);
+            toast(`Pin peta blok ${blockId} dihapus`);
+        } catch (err) {
+            toast(err.message, 'error');
+        }
+    });
+
+    // Listen for "Focus Block on Map" from grid
+    window.addEventListener('focus-admin-block-on-map', (e) => {
+        const blockId = e.detail?.id;
+        const target = blocks.find((b) => b.id === blockId);
+        if (target && target.latitude !== null && target.longitude !== null) {
+            mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            map.flyTo([target.latitude, target.longitude], Math.min(maxZoom, 21), { duration: 0.5 });
+            blockMarkers.get(blockId)?.openTooltip();
+        }
+    });
+
+    populateBlockSelect();
+    renderBlocks();
+    renderLandmarks();
+    setTimeout(() => map.invalidateSize(), 200);
+}
+
+document.addEventListener('DOMContentLoaded', initAdminDroneMap);
