@@ -460,6 +460,9 @@ function initAdminDroneMap() {
         neHandle = null;
     }
 
+    const ACTIVE_MODE_CLASSES = ['bg-[#274636]', 'hover:bg-[#1e382b]', 'text-white', 'border-transparent', 'shadow-sm'];
+    const INACTIVE_MODE_CLASSES = ['bg-white', 'hover:bg-slate-100', 'text-slate-700', 'hover:text-slate-900', 'border-slate-200'];
+
     function setMode(mode) {
         if (activeMode === 'calibrate' && mode !== 'calibrate') {
             stopCalibration(true);
@@ -468,12 +471,8 @@ function initAdminDroneMap() {
         activeMode = mode;
         modeButtons.forEach((btn) => {
             const isActive = btn.dataset.mapMode === mode;
-            btn.classList.toggle('bg-[#274636]', isActive);
-            btn.classList.toggle('text-white', isActive);
-            btn.classList.toggle('shadow-sm', isActive);
-            btn.classList.toggle('bg-white', !isActive);
-            btn.classList.toggle('text-slate-700', !isActive);
-            btn.classList.toggle('border-slate-200', !isActive);
+            btn.classList.remove(...ACTIVE_MODE_CLASSES, ...INACTIVE_MODE_CLASSES);
+            btn.classList.add(...(isActive ? ACTIVE_MODE_CLASSES : INACTIVE_MODE_CLASSES));
         });
 
         pinPanel?.classList.toggle('hidden', mode !== 'pin-block');

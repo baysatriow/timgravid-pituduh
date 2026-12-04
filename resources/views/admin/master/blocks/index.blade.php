@@ -279,11 +279,11 @@
                         <div class="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/80 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    <button type="button" data-map-mode="view" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-transparent bg-[#274636] text-white shadow-sm transition cursor-pointer">Lihat Peta</button>
-                                    <button type="button" data-map-mode="pin-block" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">Pin Blok</button>
-                                    <button type="button" data-map-mode="add-landmark" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">Tambah Penanda</button>
+                                    <button type="button" data-map-mode="view" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-transparent bg-[#274636] hover:bg-[#1e382b] text-white shadow-sm transition cursor-pointer">Lihat Peta</button>
+                                    <button type="button" data-map-mode="pin-block" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">Pin Blok</button>
+                                    <button type="button" data-map-mode="add-landmark" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">Tambah Penanda</button>
                                     @if($selectedLocation->map_type === 'overlay' && $selectedLocation->map_image_url)
-                                        <button type="button" data-map-mode="calibrate" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer">Kalibrasi Foto</button>
+                                        <button type="button" data-map-mode="calibrate" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">Kalibrasi Foto</button>
                                     @endif
                                 </div>
 
