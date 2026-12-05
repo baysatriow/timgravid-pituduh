@@ -334,9 +334,9 @@
                                             <option value="satellite">Satelit</option>
                                             <option value="street">Peta Jalan</option>
                                         </select>
-                                        <label x-show="droneOverlay" class="inline-flex items-center gap-1.5 text-slate-600">
+                                        <label x-show="hasDroneOverlay" class="inline-flex items-center gap-1.5 text-slate-600">
                                             <span class="font-semibold">Drone:</span>
-                                            <input type="range" min="0" max="100" value="95" @input="if (droneOverlay) droneOverlay.setOpacity($event.target.value / 100)" class="w-20 accent-[#274636] cursor-pointer" />
+                                            <input type="range" min="0" max="100" value="95" @input="setDroneOpacity($event.target.value / 100)" class="w-20 accent-[#274636] cursor-pointer" />
                                         </label>
                                         <button type="button" @click="fitDroneBounds()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer">Fokus Area</button>
                                     </div>
@@ -498,8 +498,22 @@
 
 <!-- SCRIPT JS LOGIKA -->
 <script>
+    const orderMapCtx = {
+        map: null,
+        baseLayers: null,
+        currentBaseLayer: null,
+        blockLayer: null,
+        landmarkLayer: null,
+        droneOverlay: null,
+        currentMarker: null,
+        currentCircle: null,
+        activeBounds: null,
+        locationsMeta: @json($locationsMapMeta),
+    };
+
     function orderForm() {
         return {
+            hasDroneOverlay: false,
             customer: { nik: '{{ old("pj_nik", "") }}' },
             isCheckingNik: false, customerExists: false, isNewCustomer: false, isLoading: false,
             selectedLocation: '{{ $locations->first()->code ?? "" }}', selectedBlock: '{{ old("block_id", "") }}', blocks: [],
@@ -577,9 +591,8 @@
                 }
 
                 try {
-                    this.locationsMapMeta = @json($locationsMapMeta);
-                    this.leafletMap = L.map('leaflet-map', { center: defaultCenter, zoom: 20, maxZoom: 24, zoomSnap: 0.25, zoomDelta: 0.5 });
-                    this.baseLayers = {
+                    orderMapCtx.map = L.map('leaflet-map', { center: defaultCenter, zoom: 20, maxZoom: 24, zoomSnap: 0.25, zoomDelta: 0.5 });
+                    orderMapCtx.baseLayers = {
                         satellite: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
                             maxZoom: 24,
                             maxNativeZoom: 21,
@@ -591,11 +604,11 @@
                             attribution: '© OpenStreetMap contributors'
                         })
                     };
-                    this.currentBaseLayer = this.baseLayers.satellite.addTo(this.leafletMap);
-                    this.blockLayer = L.layerGroup().addTo(this.leafletMap);
-                    this.landmarkLayer = L.layerGroup().addTo(this.leafletMap);
-                    this.droneOverlay = null;
-                    this.activeBounds = null;
+                    orderMapCtx.currentBaseLayer = orderMapCtx.baseLayers.satellite.addTo(orderMapCtx.map);
+                    orderMapCtx.blockLayer = L.layerGroup().addTo(orderMapCtx.map);
+                    orderMapCtx.landmarkLayer = L.layerGroup().addTo(orderMapCtx.map);
+                    orderMapCtx.droneOverlay = null;
+                    orderMapCtx.activeBounds = null;
                     
                     this.updateGISMap();
                 } catch(e) {
@@ -606,49 +619,59 @@
             },
 
             setBasemap(type) {
-                if (!this.leafletMap || !this.baseLayers) return;
-                if (this.currentBaseLayer) this.leafletMap.removeLayer(this.currentBaseLayer);
-                this.currentBaseLayer = type === 'street' ? this.baseLayers.street : this.baseLayers.satellite;
-                this.currentBaseLayer.addTo(this.leafletMap);
+                if (!orderMapCtx.map || !orderMapCtx.baseLayers) return;
+                if (orderMapCtx.currentBaseLayer) orderMapCtx.map.removeLayer(orderMapCtx.currentBaseLayer);
+                orderMapCtx.currentBaseLayer = type === 'street' ? orderMapCtx.baseLayers.street : orderMapCtx.baseLayers.satellite;
+                orderMapCtx.currentBaseLayer.addTo(orderMapCtx.map);
+            },
+
+            setDroneOpacity(val) {
+                if (orderMapCtx.droneOverlay) {
+                    orderMapCtx.droneOverlay.setOpacity(val);
+                }
             },
 
             fitDroneBounds() {
-                if (!this.leafletMap) return;
-                if (this.activeBounds) {
-                    this.leafletMap.fitBounds(this.activeBounds, { padding: [8, 8], maxZoom: 23 });
+                if (!orderMapCtx.map) return;
+                if (orderMapCtx.activeBounds) {
+                    orderMapCtx.map.fitBounds(orderMapCtx.activeBounds, { padding: [8, 8], maxZoom: 23 });
                 } else {
-                    const meta = this.locationsMapMeta?.[this.selectedLocation];
+                    const meta = orderMapCtx.locationsMeta?.[this.selectedLocation];
                     if (meta?.latitude && meta?.longitude) {
-                        this.leafletMap.setView([meta.latitude, meta.longitude], 18);
+                        orderMapCtx.map.setView([meta.latitude, meta.longitude], 18);
                     }
                 }
             },
             
             updateGISMap() {
-                if (!this.leafletMap) return;
-                const meta = this.locationsMapMeta?.[this.selectedLocation];
+                if (!orderMapCtx.map) return;
+                const meta = orderMapCtx.locationsMeta?.[this.selectedLocation];
                 if (!meta) return;
 
-                if (this.droneOverlay) { this.leafletMap.removeLayer(this.droneOverlay); this.droneOverlay = null; }
-                if (this.currentMarker) { this.leafletMap.removeLayer(this.currentMarker); this.currentMarker = null; }
-                if (this.currentCircle) { this.leafletMap.removeLayer(this.currentCircle); this.currentCircle = null; }
-                if (this.landmarkLayer) this.landmarkLayer.clearLayers();
+                if (orderMapCtx.droneOverlay) { orderMapCtx.map.removeLayer(orderMapCtx.droneOverlay); orderMapCtx.droneOverlay = null; }
+                if (orderMapCtx.currentMarker) { orderMapCtx.map.removeLayer(orderMapCtx.currentMarker); orderMapCtx.currentMarker = null; }
+                if (orderMapCtx.currentCircle) { orderMapCtx.map.removeLayer(orderMapCtx.currentCircle); orderMapCtx.currentCircle = null; }
+                if (orderMapCtx.landmarkLayer) orderMapCtx.landmarkLayer.clearLayers();
 
-                this.activeBounds = Array.isArray(meta.map_bounds) ? meta.map_bounds : null;
+                orderMapCtx.activeBounds = Array.isArray(meta.map_bounds) ? meta.map_bounds : null;
 
-                if (meta.map_type === 'overlay' && meta.map_image_url && this.activeBounds) {
-                    this.droneOverlay = L.imageOverlay(meta.map_image_url, this.activeBounds, {
+                if (meta.map_type === 'overlay' && meta.map_image_url && orderMapCtx.activeBounds) {
+                    this.hasDroneOverlay = true;
+                    orderMapCtx.droneOverlay = L.imageOverlay(meta.map_image_url, orderMapCtx.activeBounds, {
                         opacity: meta.map_default_opacity ?? 0.95,
                         interactive: false,
                         zIndex: 200
-                    }).addTo(this.leafletMap);
-                    this.leafletMap.fitBounds(this.activeBounds, { padding: [8, 8], maxZoom: 23 });
+                    }).addTo(orderMapCtx.map);
+                    orderMapCtx.map.fitBounds(orderMapCtx.activeBounds, { padding: [8, 8], maxZoom: 23 });
                 } else if (meta.latitude && meta.longitude) {
+                    this.hasDroneOverlay = false;
                     const latLng = [meta.latitude, meta.longitude];
-                    this.leafletMap.flyTo(latLng, 17);
-                    this.currentMarker = L.marker(latLng).addTo(this.leafletMap)
+                    orderMapCtx.map.setView(latLng, 17);
+                    orderMapCtx.currentMarker = L.marker(latLng).addTo(orderMapCtx.map)
                         .bindPopup(`<b>TPU ${meta.name}</b>`);
-                    this.currentCircle = L.circle(latLng, { color: '#3D614C', fillColor: '#3D614C', fillOpacity: 0.15, radius: 80 }).addTo(this.leafletMap);
+                    orderMapCtx.currentCircle = L.circle(latLng, { color: '#3D614C', fillColor: '#3D614C', fillOpacity: 0.15, radius: 80 }).addTo(orderMapCtx.map);
+                } else {
+                    this.hasDroneOverlay = false;
                 }
 
                 const lmBg = { entrance: '#274636', parking: '#334155', mosque: '#8b6a33', office: '#8b6a33', pathway: '#334155', landmark: '#8b6a33' };
@@ -659,15 +682,15 @@
                         iconSize: null,
                         iconAnchor: [42, 12]
                     });
-                    L.marker([lm.latitude, lm.longitude], { icon, zIndexOffset: 500 }).addTo(this.landmarkLayer);
+                    L.marker([lm.latitude, lm.longitude], { icon, zIndexOffset: 500 }).addTo(orderMapCtx.landmarkLayer);
                 });
 
-                setTimeout(() => { this.leafletMap.invalidateSize(); }, 200);
+                setTimeout(() => { orderMapCtx.map.invalidateSize(); }, 200);
             },
 
             renderOrderBlockPins() {
-                if (!this.leafletMap || !this.blockLayer) return;
-                this.blockLayer.clearLayers();
+                if (!orderMapCtx.map || !orderMapCtx.blockLayer) return;
+                orderMapCtx.blockLayer.clearLayers();
                 const colors = {
                     available: { bg: '#10b981', border: '#065f46' },
                     owned: { bg: '#3b82f6', border: '#1d4ed8' },
@@ -685,7 +708,7 @@
                         iconSize: null,
                         iconAnchor: [24, 11]
                     });
-                    const marker = L.marker([block.latitude, block.longitude], { icon, zIndexOffset: isSelected ? 700 : 300 }).addTo(this.blockLayer);
+                    const marker = L.marker([block.latitude, block.longitude], { icon, zIndexOffset: isSelected ? 700 : 300 }).addTo(orderMapCtx.blockLayer);
                     marker.bindTooltip(`${block.id} (${block.map_status === 'available' ? 'Tersedia' : (block.map_status === 'owned' ? 'Milik PJ' : 'Terisi')})`, { direction: 'top', offset: [0, -10] });
                     if (block.is_clickable) {
                         marker.on('click', () => this.selectBlock(block.id));
@@ -758,8 +781,8 @@
                 this.selectedBlock = blockId;
                 this.renderOrderBlockPins();
                 const picked = this.blocks.find(b => b.id === blockId);
-                if (picked && picked.latitude !== null && picked.longitude !== null && this.leafletMap) {
-                    this.leafletMap.flyTo([picked.latitude, picked.longitude], 22.5, { duration: 0.45 });
+                if (picked && picked.latitude !== null && picked.longitude !== null && orderMapCtx.map) {
+                    orderMapCtx.map.setView([picked.latitude, picked.longitude], 22.5, { animate: true });
                 }
             }
         }
