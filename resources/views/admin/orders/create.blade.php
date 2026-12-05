@@ -279,7 +279,7 @@
                     <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label class="block text-sm font-medium text-slate-700 mb-1">Hubungan dengan PJ</label>
-                            <select name="relationship_type" x-model="relationshipType" required class="block w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white cursor-pointer">
+                            <select name="relationship_type" x-model="relationshipType" data-custom-select data-select-size="lg" required class="block w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white cursor-pointer">
                                 <option value="" disabled selected>-- Pilih Hubungan --</option>
                                 <option value="Diri Sendiri">Diri Sendiri</option>
                                 <option value="Suami/Istri">Suami / Istri</option>
@@ -308,7 +308,7 @@
                         <div class="lg:col-span-1 space-y-4">
                             <div>
                                 <label class="block text-sm font-medium text-slate-700 mb-1">Pilih Lokasi</label>
-                                <select id="location-selector" x-model="selectedLocation" @change="fetchBlocks()" class="block w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white cursor-pointer">
+                                <select id="location-selector" x-model="selectedLocation" data-custom-select data-select-size="lg" @change="fetchBlocks()" class="block w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 bg-white cursor-pointer">
                                     <option value="" disabled>-- Pilih TPU --</option>
                                     @foreach($locations as $location)
                                         <option value="{{ $location->code }}" data-lat="{{ $location->latitude ?? 0 }}" data-lng="{{ $location->longitude ?? 0 }}">{{ $location->name }}</option>
@@ -406,11 +406,11 @@
                             <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
                                 <div x-show="selectedLocation && blocks.length > 0" class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
                                     <input type="text" x-model="blockSearch" placeholder="Cari kode blok (mis. KA-001)..." class="w-52 sm:w-60 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
-                                    <select x-model="blockFilter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                                    <select x-model="blockFilter" data-custom-select data-select-size="sm" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
                                         <option value="all">Semua Status</option>
-                                        <option value="available">Tersedia</option>
-                                        <option value="owned">Milik PJ (Tumpuk)</option>
-                                        <option value="occupied">Terisi</option>
+                                        <option value="available" data-dot-color="#10b981">Tersedia</option>
+                                        <option value="owned" data-dot-color="#2563eb">Milik PJ (Tumpuk)</option>
+                                        <option value="occupied" data-dot-color="#64748b">Terisi</option>
                                     </select>
                                 </div>
                                 <div class="relative max-h-[400px] overflow-y-auto p-1">
