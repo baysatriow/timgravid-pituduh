@@ -329,7 +329,11 @@
                             <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
                                 <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <span class="font-bold text-slate-700">Peta Drone: klik pin blok hijau atau biru untuk memilih langsung</span>
-                                    <div class="flex items-center gap-2.5">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <select @change="setBasemap($event.target.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer">
+                                            <option value="satellite">Satelit</option>
+                                            <option value="street">Peta Jalan</option>
+                                        </select>
                                         <label x-show="droneOverlay" class="inline-flex items-center gap-1.5 text-slate-600">
                                             <span class="font-semibold">Drone:</span>
                                             <input type="range" min="0" max="100" value="95" @input="if (droneOverlay) droneOverlay.setOpacity($event.target.value / 100)" class="w-20 accent-[#274636] cursor-pointer" />
@@ -343,17 +347,33 @@
                                 <div id="leaflet-map" class="w-full h-[380px] z-10"></div>
                             </div>
 
-                            <div class="relative max-h-[400px] overflow-y-auto bg-slate-50 rounded-xl border border-slate-200 p-2">
-                                <div x-show="isLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm z-20 rounded-xl"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-600"></div><p class="mt-3 text-sm text-slate-500 font-bold">Memuat peta...</p></div>
-                                <div id="map-container" class="map-grid-container h-full">
-                                    <template x-if="!isLoading && blocks.length === 0"><div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400"><p>Pilih lokasi untuk menampilkan peta.</p></div></template>
-                                    <template x-for="block in blocks" :key="block.id">
-                                        <div @click="block.is_clickable ? selectBlock(block.id) : null" 
-                                             :class="{ 'status-available': block.map_status === 'available', 'status-reserved': block.map_status === 'owned', 'status-occupied': block.map_status === 'occupied', 'status-selected border-4 border-[#B48F58] ring-4 ring-emerald-100 scale-110 z-10 shadow-xl': selectedBlock === block.id, 'cursor-pointer hover:-translate-y-1 hover:shadow-lg': block.is_clickable, 'cursor-not-allowed opacity-60': !block.is_clickable }" 
-                                             class="map-block relative transition-all duration-200" :title="block.id">
-                                             <span x-text="block.id"></span>
-                                        </div>
-                                    </template>
+                            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                                <div x-show="selectedLocation && blocks.length > 0" class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
+                                    <input type="text" x-model="blockSearch" placeholder="Cari kode blok (mis. KA-001)..." class="w-52 sm:w-60 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
+                                    <select x-model="blockFilter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                                        <option value="all">Semua Status</option>
+                                        <option value="available">Tersedia</option>
+                                        <option value="owned">Milik PJ (Tumpuk)</option>
+                                        <option value="occupied">Terisi</option>
+                                    </select>
+                                </div>
+                                <div class="relative max-h-[400px] overflow-y-auto p-1">
+                                    <div x-show="isLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm z-20 rounded-xl"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-600"></div><p class="mt-3 text-sm text-slate-500 font-bold">Memuat peta...</p></div>
+                                    <div id="map-container" class="map-grid-container h-full">
+                                        <template x-if="!isLoading && blocks.length === 0"><div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400"><p>Pilih lokasi untuk menampilkan peta.</p></div></template>
+                                        <template x-if="!isLoading && blocks.length > 0 && filteredBlocks.length === 0"><div class="col-span-full flex flex-col items-center justify-center py-12 text-sm text-slate-400"><p>Tidak ada blok yang cocok dengan pencarian.</p></div></template>
+                                        <template x-for="block in filteredBlocks" :key="block.id">
+                                            <button type="button"
+                                                 @click="block.is_clickable ? selectBlock(block.id) : null"
+                                                 :disabled="!block.is_clickable"
+                                                 :class="{ 'status-available': block.map_status === 'available', 'status-reserved': block.map_status === 'owned', 'status-occupied': block.map_status === 'occupied', 'status-selected ring-2 ring-[#B48F58] z-10 shadow-md': selectedBlock === block.id, 'cursor-pointer': block.is_clickable, 'cursor-not-allowed opacity-60': !block.is_clickable }"
+                                                 class="map-block relative"
+                                                 :title="block.id + (block.latitude && block.longitude ? ' (Sudah di-pin di peta)' : '')">
+                                                 <span x-show="block.latitude && block.longitude" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-white"></span>
+                                                 <span class="w-full truncate text-center" x-text="block.id"></span>
+                                            </button>
+                                        </template>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -493,6 +513,16 @@
             pjDropdownOpen: false,
             pjSearchQuery: '',
             pjSelectedName: '-- Input Data PJ Baru (Manual) --',
+            blockSearch: '',
+            blockFilter: 'all',
+            get filteredBlocks() {
+                const term = (this.blockSearch || '').trim().toLowerCase();
+                return this.blocks.filter(b => {
+                    if (this.blockFilter !== 'all' && b.map_status !== this.blockFilter) return false;
+                    if (term && !String(b.id).toLowerCase().includes(term) && !String(b.zone || '').toLowerCase().includes(term)) return false;
+                    return true;
+                });
+            },
 
             filteredCustomers() {
                 if (!this.pjSearchQuery) return this.customersList;
@@ -549,11 +579,19 @@
                 try {
                     this.locationsMapMeta = @json($locationsMapMeta);
                     this.leafletMap = L.map('leaflet-map', { center: defaultCenter, zoom: 20, maxZoom: 23, zoomSnap: 0.25, zoomDelta: 0.5 });
-                    L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
-                        maxZoom: 23,
-                        maxNativeZoom: 21,
-                        attribution: '© Google Satellite'
-                    }).addTo(this.leafletMap);
+                    this.baseLayers = {
+                        satellite: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                            maxZoom: 23,
+                            maxNativeZoom: 21,
+                            attribution: '© Google Satellite'
+                        }),
+                        street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            maxZoom: 23,
+                            maxNativeZoom: 19,
+                            attribution: '© OpenStreetMap contributors'
+                        })
+                    };
+                    this.currentBaseLayer = this.baseLayers.satellite.addTo(this.leafletMap);
                     this.blockLayer = L.layerGroup().addTo(this.leafletMap);
                     this.landmarkLayer = L.layerGroup().addTo(this.leafletMap);
                     this.droneOverlay = null;
@@ -565,6 +603,13 @@
                 }
 
                 if (this.selectedLocation) this.fetchBlocks();
+            },
+
+            setBasemap(type) {
+                if (!this.leafletMap || !this.baseLayers) return;
+                if (this.currentBaseLayer) this.leafletMap.removeLayer(this.currentBaseLayer);
+                this.currentBaseLayer = type === 'street' ? this.baseLayers.street : this.baseLayers.satellite;
+                this.currentBaseLayer.addTo(this.leafletMap);
             },
 
             fitDroneBounds() {
