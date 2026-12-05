@@ -307,8 +307,10 @@ export function createSearchableDropdown({
     items = [],
     value = '',
     tabs = [],
+    searchable = true,
+    showFooter = null,
     pageSize = 80,
-    minWidth = 280,
+    minWidth = 220,
     maxHeight = 320,
     renderTrigger = null,
     onSelect = () => {},
@@ -322,6 +324,8 @@ export function createSearchableDropdown({
             refresh: () => {},
         };
     }
+
+    const shouldShowFooter = showFooter !== null ? showFooter : searchable;
 
     let allItems = Array.isArray(items) ? items : [];
     let selectedValue = value ?? '';
@@ -598,74 +602,90 @@ export function createSearchableDropdown({
         popoverEl = document.createElement('div');
         popoverEl.className = 'timgravid-dropdown-popover';
 
-        const header = document.createElement('div');
-        header.className = 'p-2.5 bg-[#f7f9f7] border-b border-[#dde5df] space-y-2';
+        if (searchable || tabs.length > 0) {
+            const header = document.createElement('div');
+            header.className = 'p-2.5 bg-[#f7f9f7] border-b border-[#dde5df] space-y-2';
 
-        const searchWrap = document.createElement('div');
-        searchWrap.className = 'relative';
-        searchWrap.innerHTML =
-            '<svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>';
+            if (searchable) {
+                const searchWrap = document.createElement('div');
+                searchWrap.className = 'relative';
+                searchWrap.innerHTML =
+                    '<svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>';
 
-        searchInputEl = document.createElement('input');
-        searchInputEl.type = 'text';
-        searchInputEl.autocomplete = 'off';
-        searchInputEl.placeholder = searchPlaceholder;
-        searchInputEl.className =
-            'w-full h-8 rounded-lg border border-[#cdd8d1] bg-white pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#274636] focus:ring-1 focus:ring-[#274636]';
+                searchInputEl = document.createElement('input');
+                searchInputEl.type = 'text';
+                searchInputEl.autocomplete = 'off';
+                searchInputEl.placeholder = searchPlaceholder;
+                searchInputEl.className =
+                    'w-full h-8 rounded-lg border border-[#cdd8d1] bg-white pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#274636] focus:ring-1 focus:ring-[#274636]';
 
-        searchClearEl = document.createElement('button');
-        searchClearEl.type = 'button';
-        searchClearEl.className =
-            'hidden absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700 cursor-pointer';
-        searchClearEl.setAttribute('aria-label', 'Hapus pencarian');
-        searchClearEl.innerHTML =
-            '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+                searchClearEl = document.createElement('button');
+                searchClearEl.type = 'button';
+                searchClearEl.className =
+                    'hidden absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700 cursor-pointer';
+                searchClearEl.setAttribute('aria-label', 'Hapus pencarian');
+                searchClearEl.innerHTML =
+                    '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
 
-        searchInputEl.addEventListener('input', (e) => {
-            query = e.target.value;
-            visibleLimit = pageSize;
-            highlightedIndex = 0;
-            searchClearEl.classList.toggle('hidden', !query);
-            renderTabs();
-            renderList();
-        });
+                searchInputEl.addEventListener('input', (e) => {
+                    query = e.target.value;
+                    visibleLimit = pageSize;
+                    highlightedIndex = 0;
+                    searchClearEl.classList.toggle('hidden', !query);
+                    renderTabs();
+                    renderList();
+                });
 
-        searchClearEl.addEventListener('click', (e) => {
-            e.stopPropagation();
-            query = '';
-            searchInputEl.value = '';
-            searchClearEl.classList.add('hidden');
-            visibleLimit = pageSize;
-            highlightedIndex = 0;
-            renderTabs();
-            renderList();
-            searchInputEl.focus();
-        });
+                searchClearEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    query = '';
+                    searchInputEl.value = '';
+                    searchClearEl.classList.add('hidden');
+                    visibleLimit = pageSize;
+                    highlightedIndex = 0;
+                    renderTabs();
+                    renderList();
+                    searchInputEl.focus();
+                });
 
-        searchWrap.append(searchInputEl, searchClearEl);
-        header.append(searchWrap);
+                searchWrap.append(searchInputEl, searchClearEl);
+                header.append(searchWrap);
+            }
 
-        if (tabs.length > 0) {
-            tabsWrapEl = document.createElement('div');
-            tabsWrapEl.className = 'flex flex-wrap items-center gap-1';
-            header.append(tabsWrapEl);
+            if (tabs.length > 0) {
+                tabsWrapEl = document.createElement('div');
+                tabsWrapEl.className = 'flex flex-wrap items-center gap-1';
+                header.append(tabsWrapEl);
+            }
+
+            popoverEl.append(header);
         }
 
         listEl = document.createElement('div');
-        listEl.className = 'timgravid-dropdown-list overflow-y-auto divide-y divide-slate-100';
+        listEl.className = 'timgravid-dropdown-list overflow-y-auto divide-y divide-slate-100 py-1';
+        popoverEl.append(listEl);
 
-        footerEl = document.createElement('div');
-        footerEl.className = 'px-3 py-1.5 bg-[#f7f9f7] border-t border-[#dde5df] text-[10px] font-semibold text-slate-500 flex items-center justify-between';
+        if (shouldShowFooter) {
+            footerEl = document.createElement('div');
+            footerEl.className = 'px-3 py-1.5 bg-[#f7f9f7] border-t border-[#dde5df] text-[10px] font-semibold text-slate-500 flex items-center justify-between';
+            popoverEl.append(footerEl);
+        }
 
-        popoverEl.append(header, listEl, footerEl);
         document.body.appendChild(popoverEl);
 
         renderTabs();
         renderList();
+        const selectedIdx = currentFiltered.findIndex((item) => String(item.value) === String(selectedValue));
+        if (selectedIdx >= 0) {
+            highlightedIndex = selectedIdx;
+            syncHighlight(true);
+        }
         positionPopover();
         updateTriggerDisplay();
 
-        requestAnimationFrame(() => searchInputEl?.focus());
+        if (searchable) {
+            requestAnimationFrame(() => searchInputEl?.focus());
+        }
 
         document.addEventListener('mousedown', handleOutsideClick);
         document.addEventListener('keydown', handleGlobalKeydown, true);
@@ -725,4 +745,78 @@ export function createSearchableDropdown({
             }
         },
     };
+}
+
+const SELECT_SIZE_CLASSES = {
+    sm: 'h-8 px-2.5 text-xs min-w-[132px]',
+    md: 'h-10 px-3.5 text-sm w-full',
+    lg: 'h-[46px] px-4 text-sm w-full',
+};
+
+export function enhanceNativeSelect(selectEl) {
+    if (!selectEl || selectEl.dataset.customSelectEnhanced === '1') return null;
+    selectEl.dataset.customSelectEnhanced = '1';
+
+    const size = selectEl.dataset.selectSize || 'md';
+    const searchable = selectEl.dataset.selectSearchable === 'true';
+    const sizeClass = SELECT_SIZE_CLASSES[size] || SELECT_SIZE_CLASSES.md;
+
+    const options = Array.from(selectEl.options);
+    const placeholderOpt = options.find((opt) => opt.disabled && opt.value === '');
+    const placeholder = selectEl.dataset.selectPlaceholder || placeholderOpt?.textContent?.trim() || 'Pilih...';
+
+    const items = options
+        .filter((opt) => !(opt.disabled && opt.value === ''))
+        .map((opt) => ({
+            value: opt.value,
+            label: opt.textContent.trim(),
+            dotColor: opt.dataset.dotColor || null,
+        }));
+
+    const wrapper = document.createElement('div');
+    wrapper.className = size === 'sm' ? 'relative inline-block' : 'relative w-full';
+    selectEl.parentNode.insertBefore(wrapper, selectEl);
+    wrapper.appendChild(selectEl);
+
+    // Keep native select in DOM (focusable for HTML5 required validation & Alpine x-model)
+    selectEl.className = 'sr-only';
+    selectEl.tabIndex = -1;
+    selectEl.setAttribute('aria-hidden', 'true');
+
+    const triggerBtn = document.createElement('button');
+    triggerBtn.type = 'button';
+    triggerBtn.className = `${sizeClass} rounded-lg border border-[#cdd8d1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 transition cursor-pointer shadow-xs`;
+    triggerBtn.setAttribute('aria-haspopup', 'listbox');
+    wrapper.appendChild(triggerBtn);
+
+    const dropdown = createSearchableDropdown({
+        triggerEl: triggerBtn,
+        placeholder,
+        items,
+        value: selectEl.value,
+        searchable,
+        showFooter: searchable,
+        minWidth: size === 'sm' ? 175 : 220,
+        onSelect: (item) => {
+            if (selectEl.value !== item.value) {
+                selectEl.value = item.value;
+                selectEl.dispatchEvent(new Event('input', { bubbles: true }));
+                selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        },
+    });
+
+    selectEl.addEventListener('change', () => {
+        dropdown.setValue(selectEl.value);
+    });
+
+    // Sync once after Alpine initializes x-model values
+    requestAnimationFrame(() => dropdown.setValue(selectEl.value));
+    setTimeout(() => dropdown.setValue(selectEl.value), 120);
+
+    return dropdown;
+}
+
+export function initCustomSelects(root = document) {
+    root.querySelectorAll('select[data-custom-select]').forEach((el) => enhanceNativeSelect(el));
 }

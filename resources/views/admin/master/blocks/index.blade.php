@@ -137,7 +137,7 @@
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Pilih Lokasi</label>
                 <form action="{{ route('blocks.index') }}" method="GET">
-                    <select name="location" @change="changeLocation($event)" class="block w-full border-slate-300 rounded-lg shadow-sm focus:border-slate-500 focus:ring-slate-500 text-sm font-bold py-3 px-4 bg-slate-50 cursor-pointer hover:bg-slate-100 transition text-slate-700">
+                    <select name="location" data-custom-select data-select-size="lg" @change="changeLocation($event)" class="block w-full border-slate-300 rounded-lg shadow-sm focus:border-slate-500 focus:ring-slate-500 text-sm font-bold py-3 px-4 bg-slate-50 cursor-pointer hover:bg-slate-100 transition text-slate-700">
                         <option value="" disabled {{ !$selectedLocationCode ? 'selected' : '' }}>-- Pilih Lokasi --</option>
                         @foreach($locations as $loc)
                             <option value="{{ $loc->code }}" {{ $selectedLocationCode == $loc->code ? 'selected' : '' }}>{{ $loc->name }}</option>
@@ -322,13 +322,13 @@
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                     </button>
                                 </div>
-                                <select id="admin-map-status-filter" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
+                                <select id="admin-map-status-filter" data-custom-select data-select-size="sm" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
                                     <option value="all">Semua Status</option>
-                                    <option value="available">Tersedia</option>
-                                    <option value="reserved">Dipesan</option>
-                                    <option value="occupied_1">Terisi 1</option>
-                                    <option value="occupied_2">Terisi 2</option>
-                                    <option value="occupied_3">Penuh</option>
+                                    <option value="available" data-dot-color="#10b981">Tersedia</option>
+                                    <option value="reserved" data-dot-color="#d97706">Dipesan</option>
+                                    <option value="occupied_1" data-dot-color="#64748b">Terisi 1</option>
+                                    <option value="occupied_2" data-dot-color="#475569">Terisi 2</option>
+                                    <option value="occupied_3" data-dot-color="#1e293b">Penuh</option>
                                 </select>
                                 <div class="map-segmented" role="group" aria-label="Pilih tampilan peta">
                                     <button type="button" data-admin-basemap="satellite" class="map-segmented-btn is-active">Satelit</button>

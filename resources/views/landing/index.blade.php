@@ -138,14 +138,11 @@
                     <!-- Dropdown Lokasi -->
                     <div class="bg-white p-6 rounded-xl border border-primary/10 shadow-lg">
                         <label for="location-select" class="block text-sm font-bold text-primary mb-3 uppercase tracking-wide">Pilih Lokasi TPU</label>
-                        <div class="relative">
-                            <select id="location-select" class="block w-full pl-4 pr-10 py-3 text-base border-primary/20 focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent sm:text-sm rounded-lg bg-slate-50 text-text-dark shadow-sm transition appearance-none cursor-pointer font-bold">
-                                @foreach($locations as $loc)
-                                    <option value="{{ $loc->code }}" data-lat="{{ $loc->latitude ?? 0 }}" data-lng="{{ $loc->longitude ?? 0 }}">{{ $loc->name }}</option>
-                                @endforeach
-                            </select>
-                            <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-primary"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div>
-                        </div>
+                        <select id="location-select" data-custom-select data-select-size="lg" class="block w-full pl-4 pr-10 py-3 text-base border-primary/20 focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent sm:text-sm rounded-lg bg-slate-50 text-text-dark shadow-sm transition cursor-pointer font-bold">
+                            @foreach($locations as $loc)
+                                <option value="{{ $loc->code }}" data-lat="{{ $loc->latitude ?? 0 }}" data-lng="{{ $loc->longitude ?? 0 }}">{{ $loc->name }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <!-- Penanda Pintu Masuk & Fasilitas -->
@@ -205,11 +202,11 @@
                                     class="w-52 sm:w-60 h-8 px-2.5 rounded-lg border border-[#cdd8d1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 text-xs transition cursor-pointer"
                                     aria-haspopup="listbox"
                                 ></button>
-                                <select id="public-status-filter" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
+                                <select id="public-status-filter" data-custom-select data-select-size="sm" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
                                     <option value="all">Semua Status</option>
-                                    <option value="available">Tersedia</option>
-                                    <option value="reserved">Dipesan</option>
-                                    <option value="occupied">Terisi</option>
+                                    <option value="available" data-dot-color="#10b981">Tersedia</option>
+                                    <option value="reserved" data-dot-color="#d97706">Dipesan</option>
+                                    <option value="occupied" data-dot-color="#64748b">Terisi</option>
                                 </select>
                                 <div class="map-segmented" role="group" aria-label="Pilih tampilan peta">
                                     <button type="button" data-public-basemap="satellite" class="map-segmented-btn is-active">Satelit</button>
