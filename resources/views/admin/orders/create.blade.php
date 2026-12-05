@@ -326,8 +326,12 @@
                             </div>
 
                             <!-- Leaflet Drone Map Picker -->
-                            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                                <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div
+                                id="order-map-shell"
+                                :class="isMapFullscreen ? 'fixed inset-0 z-[99990] flex flex-col rounded-none border-0 w-screen h-[100dvh]' : 'rounded-xl border border-slate-200 shadow-sm'"
+                                class="bg-white overflow-hidden"
+                            >
+                                <div class="shrink-0 px-3.5 py-2.5 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <span class="font-bold text-slate-700">Peta Drone: klik pin blok hijau atau biru untuk memilih langsung</span>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <select @change="setBasemap($event.target.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -339,12 +343,19 @@
                                             <input type="range" min="0" max="100" value="95" @input="setDroneOpacity($event.target.value / 100)" class="w-20 accent-[#274636] cursor-pointer" />
                                         </label>
                                         <button type="button" @click="fitDroneBounds()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer">Fokus Area</button>
+                                        <button
+                                            type="button"
+                                            @click="toggleMapFullscreen()"
+                                            :class="isMapFullscreen ? 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'"
+                                            class="px-2.5 py-1 rounded-lg border font-semibold transition cursor-pointer"
+                                            x-text="isMapFullscreen ? 'Keluar Layar Penuh (Esc)' : 'Layar Penuh'"
+                                        ></button>
                                     </div>
                                 </div>
-                                <div x-show="selectedLocation && blocks.length > 0 && !blocks.some(b => b.latitude !== null && b.longitude !== null)" x-cloak class="px-3.5 py-2 bg-amber-50/90 border-b border-amber-200/80 text-[11px] text-amber-900 font-medium">
+                                <div x-show="selectedLocation && blocks.length > 0 && !blocks.some(b => b.latitude !== null && b.longitude !== null)" x-cloak class="shrink-0 px-3.5 py-2 bg-amber-50/90 border-b border-amber-200/80 text-[11px] text-amber-900 font-medium">
                                     Belum ada pin blok yang dipetakan di lokasi ini. Silakan pilih blok dari daftar grid di bawah.
                                 </div>
-                                <div id="leaflet-map" class="w-full h-[380px] z-10"></div>
+                                <div id="leaflet-map" :class="isMapFullscreen ? 'flex-1 min-h-0' : 'h-[380px]'" class="w-full z-10"></div>
                             </div>
 
                             <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
@@ -514,6 +525,7 @@
     function orderForm() {
         return {
             hasDroneOverlay: false,
+            isMapFullscreen: false,
             customer: { nik: '{{ old("pj_nik", "") }}' },
             isCheckingNik: false, customerExists: false, isNewCustomer: false, isLoading: false,
             selectedLocation: '{{ $locations->first()->code ?? "" }}', selectedBlock: '{{ old("block_id", "") }}', blocks: [],
@@ -616,6 +628,23 @@
                 }
 
                 if (this.selectedLocation) this.fetchBlocks();
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && this.isMapFullscreen && !window.Swal?.isVisible()) {
+                        this.toggleMapFullscreen(false);
+                    }
+                });
+            },
+
+            toggleMapFullscreen(forceState = null) {
+                const next = typeof forceState === 'boolean' ? forceState : !this.isMapFullscreen;
+                if (this.isMapFullscreen === next) return;
+                this.isMapFullscreen = next;
+                document.body.style.overflow = next ? 'hidden' : '';
+                if (orderMapCtx.map) {
+                    requestAnimationFrame(() => orderMapCtx.map.invalidateSize());
+                    setTimeout(() => orderMapCtx.map.invalidateSize(), 160);
+                }
             },
 
             setBasemap(type) {

@@ -280,7 +280,7 @@
                 <div id="admin-drone-map-root" data-csrf="{{ csrf_token() }}" data-config='@json($adminMapConfig)'>
                     <div id="admin-map-shell" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <!-- Toolbar Mode & Kontrol -->
-                        <div class="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/80 space-y-3">
+                        <div class="shrink-0 p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/80 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <button type="button" data-map-mode="view" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-transparent bg-[#274636] hover:bg-[#1e382b] text-white shadow-sm transition cursor-pointer">Lihat Peta</button>

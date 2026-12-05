@@ -136,3 +136,114 @@ export function escapeHtml(str) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
+
+const FULLSCREEN_BTN_IDLE = ['bg-white', 'border-slate-200', 'text-slate-700', 'hover:bg-slate-100'];
+const FULLSCREEN_BTN_ACTIVE = ['bg-slate-900', 'border-slate-900', 'text-white', 'hover:bg-slate-800'];
+
+export function createFullscreenController({
+    shellEl,
+    mapEl,
+    buttonEl,
+    map,
+    normalHeightClass = 'h-[500px]',
+}) {
+    if (!shellEl || !mapEl || !map) {
+        return { isFullscreen: () => false, setFullscreen: () => {} };
+    }
+
+    let active = false;
+    let placeholder = null;
+    let prevBodyOverflow = '';
+
+    function refreshMapSize() {
+        requestAnimationFrame(() => map.invalidateSize());
+        setTimeout(() => map.invalidateSize(), 160);
+    }
+
+    function setFullscreen(enabled) {
+        if (active === enabled) return;
+        active = enabled;
+
+        if (enabled) {
+            placeholder = document.createComment('map-fullscreen-placeholder');
+            if (shellEl.parentNode) {
+                shellEl.parentNode.insertBefore(placeholder, shellEl);
+            }
+            document.body.appendChild(shellEl);
+
+            prevBodyOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+
+            shellEl.style.position = 'fixed';
+            shellEl.style.inset = '0';
+            shellEl.style.zIndex = '99990';
+            shellEl.style.width = '100vw';
+            shellEl.style.height = '100dvh';
+            shellEl.style.display = 'flex';
+            shellEl.style.flexDirection = 'column';
+            shellEl.style.backgroundColor = '#ffffff';
+            shellEl.style.borderRadius = '0';
+            shellEl.style.border = 'none';
+            shellEl.style.margin = '0';
+            shellEl.style.overflow = 'hidden';
+
+            if (normalHeightClass) mapEl.classList.remove(normalHeightClass);
+            mapEl.style.flex = '1 1 0%';
+            mapEl.style.minHeight = '0';
+            mapEl.style.height = 'auto';
+
+            if (buttonEl) {
+                buttonEl.textContent = 'Keluar Layar Penuh (Esc)';
+                buttonEl.classList.remove(...FULLSCREEN_BTN_IDLE);
+                buttonEl.classList.add(...FULLSCREEN_BTN_ACTIVE);
+            }
+        } else {
+            if (placeholder && placeholder.parentNode) {
+                placeholder.parentNode.insertBefore(shellEl, placeholder);
+                placeholder.remove();
+            }
+            placeholder = null;
+
+            document.body.style.overflow = prevBodyOverflow;
+
+            shellEl.style.position = '';
+            shellEl.style.inset = '';
+            shellEl.style.zIndex = '';
+            shellEl.style.width = '';
+            shellEl.style.height = '';
+            shellEl.style.display = '';
+            shellEl.style.flexDirection = '';
+            shellEl.style.backgroundColor = '';
+            shellEl.style.borderRadius = '';
+            shellEl.style.border = '';
+            shellEl.style.margin = '';
+            shellEl.style.overflow = '';
+
+            if (normalHeightClass) mapEl.classList.add(normalHeightClass);
+            mapEl.style.flex = '';
+            mapEl.style.minHeight = '';
+            mapEl.style.height = '';
+
+            if (buttonEl) {
+                buttonEl.textContent = 'Layar Penuh';
+                buttonEl.classList.remove(...FULLSCREEN_BTN_ACTIVE);
+                buttonEl.classList.add(...FULLSCREEN_BTN_IDLE);
+            }
+        }
+
+        refreshMapSize();
+    }
+
+    buttonEl?.addEventListener('click', () => setFullscreen(!active));
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && active && !window.Swal?.isVisible()) {
+            setFullscreen(false);
+        }
+    });
+
+    return {
+        isFullscreen: () => active,
+        setFullscreen,
+    };
+}

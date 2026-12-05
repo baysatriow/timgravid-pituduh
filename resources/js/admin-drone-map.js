@@ -3,6 +3,7 @@ import {
     LANDMARK_STYLES,
     createBaseLayers,
     createBlockDivIcon,
+    createFullscreenController,
     createLandmarkDivIcon,
     escapeHtml,
     googleMapsDirectionsUrl,
@@ -753,31 +754,12 @@ function initAdminDroneMap() {
         }
     });
 
-    let isFullscreen = false;
-    function setFullscreen(enabled) {
-        if (!mapWrapper || isFullscreen === enabled) return;
-        isFullscreen = enabled;
-        mapWrapper.classList.toggle('fixed', enabled);
-        mapWrapper.classList.toggle('inset-0', enabled);
-        mapWrapper.classList.toggle('z-[9990]', enabled);
-        mapWrapper.classList.toggle('bg-white', enabled);
-        mapWrapper.classList.toggle('p-4', enabled);
-        mapWrapper.classList.toggle('flex', enabled);
-        mapWrapper.classList.toggle('flex-col', enabled);
-        mapEl.classList.toggle('h-[500px]', !enabled);
-        mapEl.classList.toggle('flex-1', enabled);
-        document.body.style.overflow = enabled ? 'hidden' : '';
-        if (fullscreenBtn) {
-            fullscreenBtn.textContent = enabled ? 'Tutup Layar Penuh (Esc)' : 'Layar Penuh';
-        }
-        setTimeout(() => map.invalidateSize(), 120);
-    }
-
-    fullscreenBtn?.addEventListener('click', () => setFullscreen(!isFullscreen));
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isFullscreen) {
-            setFullscreen(false);
-        }
+    createFullscreenController({
+        shellEl: mapWrapper,
+        mapEl,
+        buttonEl: fullscreenBtn,
+        map,
+        normalHeightClass: 'h-[500px]',
     });
 
     statusFilterEl?.addEventListener('change', (e) => {
