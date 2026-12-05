@@ -328,7 +328,8 @@
                             <!-- Leaflet Drone Map Picker -->
                             <div
                                 id="order-map-shell"
-                                :class="isMapFullscreen ? 'fixed inset-0 z-[99990] flex flex-col rounded-none border-0 w-screen h-[100dvh]' : 'rounded-xl border border-slate-200 shadow-sm'"
+                                :class="isMapFullscreen ? 'fixed z-[25] flex flex-col rounded-none border-0 shadow-2xl' : 'rounded-xl border border-slate-200 shadow-sm'"
+                                :style="isMapFullscreen ? mapExpandedStyle : ''"
                                 class="bg-white overflow-hidden"
                             >
                                 <div class="shrink-0 px-3.5 py-2.5 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -348,7 +349,7 @@
                                             @click="toggleMapFullscreen()"
                                             :class="isMapFullscreen ? 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'"
                                             class="px-2.5 py-1 rounded-lg border font-semibold transition cursor-pointer"
-                                            x-text="isMapFullscreen ? 'Keluar Layar Penuh (Esc)' : 'Layar Penuh'"
+                                            x-text="isMapFullscreen ? 'Kecilkan (Esc)' : 'Perluas Peta'"
                                         ></button>
                                     </div>
                                 </div>
@@ -526,6 +527,7 @@
         return {
             hasDroneOverlay: false,
             isMapFullscreen: false,
+            mapExpandedStyle: '',
             customer: { nik: '{{ old("pj_nik", "") }}' },
             isCheckingNik: false, customerExists: false, isNewCustomer: false, isLoading: false,
             selectedLocation: '{{ $locations->first()->code ?? "" }}', selectedBlock: '{{ old("block_id", "") }}', blocks: [],
@@ -634,11 +636,29 @@
                         this.toggleMapFullscreen(false);
                     }
                 });
+
+                window.addEventListener('resize', () => {
+                    if (this.isMapFullscreen) {
+                        this.updateExpandedMapBounds();
+                        if (orderMapCtx.map) requestAnimationFrame(() => orderMapCtx.map.invalidateSize());
+                    }
+                });
+            },
+
+            updateExpandedMapBounds() {
+                const header = document.querySelector('header');
+                const sidebar = document.querySelector('aside');
+                const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0;
+                const left = window.innerWidth >= 1024 && sidebar
+                    ? Math.max(0, Math.round(sidebar.getBoundingClientRect().right))
+                    : 0;
+                this.mapExpandedStyle = `top:${top}px;left:${left}px;right:0;bottom:0;`;
             },
 
             toggleMapFullscreen(forceState = null) {
                 const next = typeof forceState === 'boolean' ? forceState : !this.isMapFullscreen;
                 if (this.isMapFullscreen === next) return;
+                if (next) this.updateExpandedMapBounds();
                 this.isMapFullscreen = next;
                 document.body.style.overflow = next ? 'hidden' : '';
                 if (orderMapCtx.map) {
