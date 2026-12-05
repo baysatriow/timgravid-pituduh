@@ -217,7 +217,7 @@
                                     <input type="range" id="public-drone-opacity" min="0" max="100" value="95" class="w-20 accent-[#274636] cursor-pointer" />
                                 </label>
                                 <button type="button" id="public-btn-fit" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Fokus Area</button>
-                                <button type="button" id="public-btn-fullscreen" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Layar Penuh</button>
+                                <button type="button" id="public-btn-fullscreen" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Perluas Peta</button>
                             </div>
                         </div>
                         <div id="public-unpinned-hint" class="hidden shrink-0 px-4 py-2 bg-amber-50/90 border-b border-amber-200/80 text-xs text-amber-900 font-medium">

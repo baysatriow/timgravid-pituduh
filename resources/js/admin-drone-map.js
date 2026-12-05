@@ -760,6 +760,7 @@ function initAdminDroneMap() {
         buttonEl: fullscreenBtn,
         map,
         normalHeightClass: 'h-[500px]',
+        layout: 'admin',
     });
 
     statusFilterEl?.addEventListener('change', (e) => {

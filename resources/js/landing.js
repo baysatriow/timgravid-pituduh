@@ -360,6 +360,7 @@ document.addEventListener('DOMContentLoaded', function () {
             buttonEl: fullscreenBtn,
             map,
             normalHeightClass: 'h-[420px]',
+            layout: 'public',
         });
 
         if (locationSelect.value) {

@@ -294,7 +294,7 @@
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span id="admin-plotted-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">0 / {{ count($blocks) }} blok ter-pin</span>
                                     <button type="button" id="btn-fit-drone" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Fokus Area</button>
-                                    <button type="button" id="btn-toggle-fullscreen" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Layar Penuh</button>
+                                    <button type="button" id="btn-toggle-fullscreen" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Perluas Peta</button>
                                 </div>
                             </div>
 

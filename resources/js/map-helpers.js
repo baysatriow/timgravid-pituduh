@@ -146,6 +146,9 @@ export function createFullscreenController({
     buttonEl,
     map,
     normalHeightClass = 'h-[500px]',
+    layout = 'admin',
+    idleLabel = 'Perluas Peta',
+    activeLabel = 'Kecilkan (Esc)',
 }) {
     if (!shellEl || !mapEl || !map) {
         return { isFullscreen: () => false, setFullscreen: () => {} };
@@ -158,6 +161,54 @@ export function createFullscreenController({
     function refreshMapSize() {
         requestAnimationFrame(() => map.invalidateSize());
         setTimeout(() => map.invalidateSize(), 160);
+    }
+
+    function computeBoundsStyle() {
+        if (layout === 'admin') {
+            const header = document.querySelector('header');
+            const sidebar = document.querySelector('aside');
+            const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0;
+            const left =
+                window.innerWidth >= 1024 && sidebar
+                    ? Math.max(0, Math.round(sidebar.getBoundingClientRect().right))
+                    : 0;
+            return { top: `${top}px`, left: `${left}px`, right: '0px', bottom: '0px', zIndex: '25' };
+        }
+
+        if (layout === 'public') {
+            const navbar = document.getElementById('main-navbar') || document.querySelector('header');
+            const top = navbar ? Math.max(0, Math.round(navbar.getBoundingClientRect().bottom)) : 0;
+            return { top: `${top}px`, left: '0px', right: '0px', bottom: '0px', zIndex: '45' };
+        }
+
+        return { top: '0px', left: '0px', right: '0px', bottom: '0px', zIndex: '99990' };
+    }
+
+    function applyExpandedPosition() {
+        if (!active) return;
+        const pos = computeBoundsStyle();
+        shellEl.style.position = 'fixed';
+        shellEl.style.top = pos.top;
+        shellEl.style.left = pos.left;
+        shellEl.style.right = pos.right;
+        shellEl.style.bottom = pos.bottom;
+        shellEl.style.zIndex = pos.zIndex;
+        shellEl.style.width = 'auto';
+        shellEl.style.height = 'auto';
+        shellEl.style.display = 'flex';
+        shellEl.style.flexDirection = 'column';
+        shellEl.style.backgroundColor = '#ffffff';
+        shellEl.style.borderRadius = '0';
+        shellEl.style.border = 'none';
+        shellEl.style.margin = '0';
+        shellEl.style.overflow = 'hidden';
+        shellEl.style.boxShadow = '0 10px 30px rgba(15, 23, 42, 0.14)';
+    }
+
+    function handleResize() {
+        if (!active) return;
+        applyExpandedPosition();
+        refreshMapSize();
     }
 
     function setFullscreen(enabled) {
@@ -174,18 +225,7 @@ export function createFullscreenController({
             prevBodyOverflow = document.body.style.overflow;
             document.body.style.overflow = 'hidden';
 
-            shellEl.style.position = 'fixed';
-            shellEl.style.inset = '0';
-            shellEl.style.zIndex = '99990';
-            shellEl.style.width = '100vw';
-            shellEl.style.height = '100dvh';
-            shellEl.style.display = 'flex';
-            shellEl.style.flexDirection = 'column';
-            shellEl.style.backgroundColor = '#ffffff';
-            shellEl.style.borderRadius = '0';
-            shellEl.style.border = 'none';
-            shellEl.style.margin = '0';
-            shellEl.style.overflow = 'hidden';
+            applyExpandedPosition();
 
             if (normalHeightClass) mapEl.classList.remove(normalHeightClass);
             mapEl.style.flex = '1 1 0%';
@@ -193,11 +233,15 @@ export function createFullscreenController({
             mapEl.style.height = 'auto';
 
             if (buttonEl) {
-                buttonEl.textContent = 'Keluar Layar Penuh (Esc)';
+                buttonEl.textContent = activeLabel;
                 buttonEl.classList.remove(...FULLSCREEN_BTN_IDLE);
                 buttonEl.classList.add(...FULLSCREEN_BTN_ACTIVE);
             }
+
+            window.addEventListener('resize', handleResize);
         } else {
+            window.removeEventListener('resize', handleResize);
+
             if (placeholder && placeholder.parentNode) {
                 placeholder.parentNode.insertBefore(shellEl, placeholder);
                 placeholder.remove();
@@ -207,7 +251,10 @@ export function createFullscreenController({
             document.body.style.overflow = prevBodyOverflow;
 
             shellEl.style.position = '';
-            shellEl.style.inset = '';
+            shellEl.style.top = '';
+            shellEl.style.left = '';
+            shellEl.style.right = '';
+            shellEl.style.bottom = '';
             shellEl.style.zIndex = '';
             shellEl.style.width = '';
             shellEl.style.height = '';
@@ -218,6 +265,7 @@ export function createFullscreenController({
             shellEl.style.border = '';
             shellEl.style.margin = '';
             shellEl.style.overflow = '';
+            shellEl.style.boxShadow = '';
 
             if (normalHeightClass) mapEl.classList.add(normalHeightClass);
             mapEl.style.flex = '';
@@ -225,7 +273,7 @@ export function createFullscreenController({
             mapEl.style.height = '';
 
             if (buttonEl) {
-                buttonEl.textContent = 'Layar Penuh';
+                buttonEl.textContent = idleLabel;
                 buttonEl.classList.remove(...FULLSCREEN_BTN_ACTIVE);
                 buttonEl.classList.add(...FULLSCREEN_BTN_IDLE);
             }
