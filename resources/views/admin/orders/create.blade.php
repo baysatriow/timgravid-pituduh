@@ -3,6 +3,31 @@
 @section('title', 'Input Pesanan Baru')
 
 @section('content')
+@php
+    $locationsMapMeta = $locations->keyBy('code')->map(function ($loc) {
+        return [
+            'code' => $loc->code,
+            'name' => $loc->name,
+            'latitude' => $loc->latitude,
+            'longitude' => $loc->longitude,
+            'map_type' => $loc->map_type ?? 'none',
+            'map_image_url' => $loc->map_image_url,
+            'map_bounds' => $loc->map_bounds,
+            'map_max_zoom' => $loc->map_max_zoom ?? 22,
+            'map_default_opacity' => $loc->map_default_opacity ?? 0.95,
+            'landmarks' => $loc->landmarks->map(function ($lm) {
+                return [
+                    'id' => $lm->id,
+                    'name' => $lm->name,
+                    'type' => $lm->type,
+                    'description' => $lm->description,
+                    'latitude' => $lm->latitude,
+                    'longitude' => $lm->longitude,
+                ];
+            })->values()->all(),
+        ];
+    });
+@endphp
 <!-- Leaflet GIS Assets -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -522,25 +547,7 @@
                 }
 
                 try {
-                    this.locationsMapMeta = @json($locations->keyBy('code')->map(fn ($loc) => [
-                        'code' => $loc->code,
-                        'name' => $loc->name,
-                        'latitude' => $loc->latitude,
-                        'longitude' => $loc->longitude,
-                        'map_type' => $loc->map_type ?? 'none',
-                        'map_image_url' => $loc->map_image_url,
-                        'map_bounds' => $loc->map_bounds,
-                        'map_max_zoom' => $loc->map_max_zoom ?? 22,
-                        'map_default_opacity' => $loc->map_default_opacity ?? 0.95,
-                        'landmarks' => $loc->landmarks->map(fn ($lm) => [
-                            'id' => $lm->id,
-                            'name' => $lm->name,
-                            'type' => $lm->type,
-                            'description' => $lm->description,
-                            'latitude' => $lm->latitude,
-                            'longitude' => $lm->longitude,
-                        ])->values()->all(),
-                    ]));
+                    this.locationsMapMeta = @json($locationsMapMeta);
                     this.leafletMap = L.map('leaflet-map', { center: defaultCenter, zoom: 20, maxZoom: 23, zoomSnap: 0.25, zoomDelta: 0.5 });
                     L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
                         maxZoom: 23,
