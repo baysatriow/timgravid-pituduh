@@ -86,14 +86,14 @@ export function createBaseLayers(L) {
     const satellite = L.tileLayer(
         'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
         {
-            maxZoom: 23,
+            maxZoom: 24,
             maxNativeZoom: 21,
             attribution: '&copy; Google Satellite',
         },
     );
 
     const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 23,
+        maxZoom: 24,
         maxNativeZoom: 19,
         attribution: '&copy; OpenStreetMap contributors',
     });

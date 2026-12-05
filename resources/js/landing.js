@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const map = L.map('leaflet-map', {
             center: defaultCenter,
             zoom: 20,
-            maxZoom: 23,
+            maxZoom: 24,
             zoomSnap: 0.25,
             zoomDelta: 0.5,
         });
@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     `;
                     btn.addEventListener('click', () => {
                         mapDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        map.flyTo([lm.latitude, lm.longitude], 21, { duration: 0.5 });
+                        map.flyTo([lm.latitude, lm.longitude], 22.5, { duration: 0.5 });
                         setTimeout(() => marker.openPopup(), 450);
                     });
                     landmarksList.append(btn);
@@ -205,6 +205,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     </div>
                 `);
+
+                marker.on('click', () => {
+                    map.flyTo([block.latitude, block.longitude], 22.5, { duration: 0.4 });
+                });
 
                 blockMarkers.set(block.id, marker);
             });
@@ -249,7 +253,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     el.append(dot);
                     el.addEventListener('click', () => {
                         mapDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        map.flyTo([block.latitude, block.longitude], 21, { duration: 0.45 });
+                        map.flyTo([block.latitude, block.longitude], 22.5, { duration: 0.45 });
                         setTimeout(() => blockMarkers.get(block.id)?.openPopup(), 450);
                     });
                 }
@@ -325,7 +329,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (searchTerm) {
                 const exact = currentBlocks.find((b) => b.id.toLowerCase() === searchTerm && b.latitude !== null);
                 if (exact) {
-                    map.flyTo([exact.latitude, exact.longitude], 21, { duration: 0.45 });
+                    map.flyTo([exact.latitude, exact.longitude], 22.5, { duration: 0.45 });
                     setTimeout(() => blockMarkers.get(exact.id)?.openPopup(), 450);
                 }
             }
