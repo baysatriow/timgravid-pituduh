@@ -199,13 +199,12 @@
                     <div id="public-map-shell" data-wa="6281234567890" class="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
                         <div class="shrink-0 p-3 sm:px-4 sm:py-3 map-toolbar-surface flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex flex-wrap items-center gap-2">
-                                <div class="relative">
-                                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
-                                    <input type="text" id="public-block-search" placeholder="Cari kode blok..." class="w-44 sm:w-52 h-8 rounded-lg border border-[#cdd8d1] bg-white pl-8 pr-7 text-xs text-slate-700 placeholder-slate-400 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
-                                    <button type="button" id="public-block-search-clear" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Hapus pencarian">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                    </button>
-                                </div>
+                                <button
+                                    type="button"
+                                    id="public-block-picker-trigger"
+                                    class="w-52 sm:w-60 h-8 px-2.5 rounded-lg border border-[#cdd8d1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 text-xs transition cursor-pointer"
+                                    aria-haspopup="listbox"
+                                ></button>
                                 <select id="public-status-filter" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
                                     <option value="all">Semua Status</option>
                                     <option value="available">Tersedia</option>

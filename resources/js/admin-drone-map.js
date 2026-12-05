@@ -5,6 +5,7 @@ import {
     createBlockDivIcon,
     createFullscreenController,
     createLandmarkDivIcon,
+    createSearchableDropdown,
     escapeHtml,
     googleMapsDirectionsUrl,
 } from './map-helpers';
@@ -30,11 +31,8 @@ function initAdminDroneMap() {
     const modeButtons = root.querySelectorAll('[data-map-mode]');
     const pinPanel = document.getElementById('pin-block-panel');
     const pinSelect = document.getElementById('pin-block-select');
-    const pinSearchInput = document.getElementById('pin-block-search');
-    const pinCombobox = document.getElementById('pin-combobox');
-    const pinComboboxToggle = document.getElementById('pin-combobox-toggle');
-    const pinComboboxList = document.getElementById('pin-combobox-list');
-    const pinOnlyUnpinned = document.getElementById('pin-only-unpinned');
+    const pinTriggerBtn = document.getElementById('pin-block-trigger');
+    const pinNextUnpinnedBtn = document.getElementById('btn-pin-next-unpinned');
     const pinFocusSelectedBtn = document.getElementById('btn-pin-focus-selected');
     const pinClearSelectedBtn = document.getElementById('btn-pin-clear-selected');
     const pinZoneInput = document.getElementById('pin-block-zone');
@@ -150,6 +148,42 @@ function initAdminDroneMap() {
 
     let selectedPinBlockId = '';
 
+    function mapBlocksToDropdownItems() {
+        return blocks.map((b) => {
+            const isPinned = b.latitude !== null && b.longitude !== null;
+            const style = BLOCK_STATUS_STYLES[b.status] || BLOCK_STATUS_STYLES.occupied_1;
+            const zoneText = b.zone ? ` · Zona ${b.zone}` : '';
+            return {
+                value: b.id,
+                label: b.id,
+                subtitle: `${style.label}${zoneText}`,
+                dotColor: style.bg,
+                badge: isPinned ? 'Ter-pin' : 'Belum',
+                badgeClass: isPinned ? 'bg-[#e3f1e8] text-[#274636]' : 'bg-slate-100 text-slate-500',
+                isPinned,
+                status: b.status,
+                searchText: `${b.id} ${b.zone || ''} ${style.label}`,
+            };
+        });
+    }
+
+    const pinDropdown = createSearchableDropdown({
+        triggerEl: pinTriggerBtn,
+        placeholder: 'Pilih blok makam...',
+        searchPlaceholder: 'Cari kode blok, zona, atau status...',
+        emptyText: 'Tidak ada blok yang cocok.',
+        items: mapBlocksToDropdownItems(),
+        minWidth: 320,
+        tabs: [
+            { id: 'all', label: 'Semua', predicate: () => true },
+            { id: 'unpinned', label: 'Belum di-pin', predicate: (item) => !item.isPinned },
+            { id: 'pinned', label: 'Ter-pin', predicate: (item) => item.isPinned },
+        ],
+        onSelect: (item) => {
+            selectPinBlock(item.value, { flyToPin: true });
+        },
+    });
+
     function syncPinQuickActions() {
         const blk = blocks.find((b) => b.id === selectedPinBlockId);
         const hasPin = Boolean(blk && blk.latitude !== null && blk.longitude !== null);
@@ -162,13 +196,8 @@ function initAdminDroneMap() {
         if (!blk) return;
         selectedPinBlockId = blk.id;
         if (pinSelect) pinSelect.value = blk.id;
-        if (pinSearchInput) {
-            const statusLabel = BLOCK_STATUS_STYLES[blk.status]?.label || blk.status;
-            const pinTag = blk.latitude !== null && blk.longitude !== null ? ' [Ter-pin]' : '';
-            pinSearchInput.value = `${blk.id} (${statusLabel})${pinTag}`;
-        }
+        pinDropdown.setValue(blk.id);
         if (pinZoneInput) pinZoneInput.value = blk.zone || '';
-        pinComboboxList?.classList.add('hidden');
         syncPinQuickActions();
         renderBlocks();
 
@@ -178,49 +207,8 @@ function initAdminDroneMap() {
         }
     }
 
-    function renderComboboxOptions(query = '') {
-        if (!pinComboboxList) return;
-        const q = query.trim().toLowerCase();
-        const onlyUnpinned = Boolean(pinOnlyUnpinned?.checked);
-
-        const filtered = blocks.filter((b) => {
-            const isPinned = b.latitude !== null && b.longitude !== null;
-            if (onlyUnpinned && isPinned) return false;
-            if (!q) return true;
-            return b.id.toLowerCase().includes(q) || (b.zone || '').toLowerCase().includes(q);
-        });
-
-        pinComboboxList.innerHTML = '';
-
-        if (filtered.length === 0) {
-            pinComboboxList.innerHTML = '<div class="px-3 py-2 text-slate-400 italic">Tidak ada blok yang cocok.</div>';
-            return;
-        }
-
-        const shown = filtered.slice(0, 60);
-        shown.forEach((b) => {
-            const isPinned = b.latitude !== null && b.longitude !== null;
-            const statusLabel = BLOCK_STATUS_STYLES[b.status]?.label || b.status;
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.className = `w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 hover:bg-emerald-50 transition cursor-pointer ${b.id === selectedPinBlockId ? 'bg-emerald-50 font-bold text-[#274636]' : 'text-slate-700'}`;
-            item.innerHTML = `
-                <span class="truncate"><strong>${escapeHtml(b.id)}</strong> <span class="text-slate-400">(${escapeHtml(statusLabel)})</span></span>
-                <span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded ${isPinned ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${isPinned ? 'Ter-pin' : 'Belum'}</span>
-            `;
-            item.addEventListener('click', () => selectPinBlock(b.id, { flyToPin: true }));
-            pinComboboxList.append(item);
-        });
-
-        if (filtered.length > shown.length) {
-            const more = document.createElement('div');
-            more.className = 'px-3 py-1.5 text-[10px] text-slate-400 border-t border-slate-100';
-            more.textContent = `Menampilkan ${shown.length} dari ${filtered.length} blok. Ketik kode lebih spesifik.`;
-            pinComboboxList.append(more);
-        }
-    }
-
     function populateBlockSelect(preserveId = null) {
+        pinDropdown.setItems(mapBlocksToDropdownItems());
         const targetId = preserveId ?? selectedPinBlockId;
         if (targetId && blocks.some((b) => b.id === targetId)) {
             selectPinBlock(targetId, { flyToPin: false });
@@ -234,47 +222,16 @@ function initAdminDroneMap() {
         }
     }
 
-    pinSearchInput?.addEventListener('focus', () => {
-        pinSearchInput.select();
-        renderComboboxOptions('');
-        pinComboboxList?.classList.remove('hidden');
-    });
-
-    pinSearchInput?.addEventListener('input', (e) => {
-        renderComboboxOptions(e.target.value);
-        pinComboboxList?.classList.remove('hidden');
-    });
-
-    pinSearchInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const firstBtn = pinComboboxList?.querySelector('button');
-            if (firstBtn) firstBtn.click();
-        } else if (e.key === 'Escape') {
-            pinComboboxList?.classList.add('hidden');
+    pinNextUnpinnedBtn?.addEventListener('click', () => {
+        const unpinned = blocks.filter((b) => b.latitude === null || b.longitude === null);
+        if (unpinned.length === 0) {
+            toast('Semua blok di lokasi ini sudah memiliki pin.', 'info');
+            return;
         }
-    });
-
-    pinComboboxToggle?.addEventListener('click', () => {
-        if (!pinComboboxList) return;
-        const willOpen = pinComboboxList.classList.contains('hidden');
-        if (willOpen) {
-            renderComboboxOptions('');
-            pinComboboxList.classList.remove('hidden');
-            pinSearchInput?.focus();
-        } else {
-            pinComboboxList.classList.add('hidden');
-        }
-    });
-
-    pinOnlyUnpinned?.addEventListener('change', () => {
-        renderComboboxOptions(pinSearchInput?.value === '' ? '' : '');
-    });
-
-    document.addEventListener('click', (e) => {
-        if (pinCombobox && !pinCombobox.contains(e.target)) {
-            pinComboboxList?.classList.add('hidden');
-        }
+        const curIdx = unpinned.findIndex((b) => b.id === selectedPinBlockId);
+        const next = unpinned[(curIdx + 1) % unpinned.length];
+        selectPinBlock(next.id, { flyToPin: false });
+        toast(`Siap pin blok ${next.id}. Klik di atas foto drone.`, 'info');
     });
 
     pinFocusSelectedBtn?.addEventListener('click', () => {

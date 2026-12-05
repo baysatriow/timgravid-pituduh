@@ -5,6 +5,7 @@ import {
     createBlockDivIcon,
     createFullscreenController,
     createLandmarkDivIcon,
+    createSearchableDropdown,
     escapeHtml,
     googleMapsDirectionsUrl,
 } from './map-helpers';
@@ -16,8 +17,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const loadingOverlay = document.getElementById('map-loading');
     const mapDiv = document.getElementById('leaflet-map');
     const mapShell = document.getElementById('public-map-shell');
-    const searchInput = document.getElementById('public-block-search');
-    const searchClearBtn = document.getElementById('public-block-search-clear');
+    const blockPickerTrigger = document.getElementById('public-block-picker-trigger');
     const statusFilter = document.getElementById('public-status-filter');
     const basemapButtons = document.querySelectorAll('[data-public-basemap]');
     const opacityWrap = document.getElementById('public-opacity-wrap');
@@ -65,6 +65,34 @@ document.addEventListener('DOMContentLoaded', function () {
         const blockLayer = L.layerGroup().addTo(map);
         const landmarkLayer = L.layerGroup().addTo(map);
         const blockMarkers = new Map();
+
+        const publicBlockDropdown = createSearchableDropdown({
+            triggerEl: blockPickerTrigger,
+            placeholder: 'Cari / pilih blok makam...',
+            searchPlaceholder: 'Ketik kode blok atau zona...',
+            emptyText: 'Tidak ada blok yang cocok.',
+            minWidth: 300,
+            tabs: [
+                { id: 'all', label: 'Semua', predicate: () => true },
+                { id: 'available', label: 'Tersedia', predicate: (item) => item.status === 'available' },
+                { id: 'reserved', label: 'Dipesan', predicate: (item) => item.status === 'reserved' },
+                { id: 'pinned', label: 'Ter-pin', predicate: (item) => item.isPinned },
+            ],
+            onSelect: (item) => {
+                const blk = currentBlocks.find((b) => b.id === item.value);
+                if (!blk) return;
+                if (blk.latitude !== null && blk.longitude !== null) {
+                    map.flyTo([blk.latitude, blk.longitude], 22.5, { duration: 0.45 });
+                    setTimeout(() => blockMarkers.get(blk.id)?.openPopup(), 450);
+                } else {
+                    const tile = mapContainer.querySelector(`[data-public-block-id="${CSS.escape(blk.id)}"]`);
+                    if (tile) {
+                        tile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        tile.focus();
+                    }
+                }
+            },
+        });
 
         function matchesStatus(block) {
             if (activeFilter === 'all') return true;
@@ -232,6 +260,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const hasPin = block.latitude !== null && block.longitude !== null;
                 const el = document.createElement('button');
                 el.type = 'button';
+                el.dataset.publicBlockId = block.id;
                 el.className = `
                     min-h-[48px] w-full px-2.5 py-2 flex items-center justify-center
                     border-2 rounded-t-2xl rounded-b-lg
@@ -309,6 +338,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     renderDroneLayer(currentLocation);
                     renderLandmarks(currentLandmarks);
+                    publicBlockDropdown.setItems(
+                        currentBlocks.map((b) => {
+                            const isPinned = b.latitude !== null && b.longitude !== null;
+                            const style = BLOCK_STATUS_STYLES[b.status] || BLOCK_STATUS_STYLES.occupied_1;
+                            return {
+                                value: b.id,
+                                label: b.id,
+                                subtitle: `${style.label}${b.zone ? ` · Zona ${b.zone}` : ''}`,
+                                dotColor: style.bg,
+                                badge: isPinned ? 'Ter-pin' : null,
+                                badgeClass: 'bg-[#e3f1e8] text-[#274636]',
+                                status: b.status,
+                                isPinned,
+                                searchText: `${b.id} ${b.zone || ''} ${style.label}`,
+                            };
+                        }),
+                    );
+                    publicBlockDropdown.setValue('');
                     refreshViews();
                     setTimeout(() => map.invalidateSize(), 180);
                 })
@@ -326,39 +373,6 @@ document.addEventListener('DOMContentLoaded', function () {
         statusFilter?.addEventListener('change', (e) => {
             activeFilter = e.target.value;
             refreshViews();
-        });
-
-        searchInput?.addEventListener('input', (e) => {
-            searchTerm = e.target.value.trim().toLowerCase();
-            searchClearBtn?.classList.toggle('hidden', !searchTerm);
-            refreshViews();
-            if (searchTerm) {
-                const exact = currentBlocks.find((b) => b.id.toLowerCase() === searchTerm && b.latitude !== null);
-                if (exact) {
-                    map.flyTo([exact.latitude, exact.longitude], 22.5, { duration: 0.45 });
-                    setTimeout(() => blockMarkers.get(exact.id)?.openPopup(), 450);
-                }
-            }
-        });
-
-        searchInput?.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter') return;
-            e.preventDefault();
-            if (!searchTerm) return;
-            const match = currentBlocks.find((b) => matchesStatus(b) && matchesSearch(b) && b.latitude !== null);
-            if (match) {
-                map.flyTo([match.latitude, match.longitude], 22.5, { duration: 0.45 });
-                setTimeout(() => blockMarkers.get(match.id)?.openPopup(), 450);
-            }
-        });
-
-        searchClearBtn?.addEventListener('click', () => {
-            if (!searchInput) return;
-            searchInput.value = '';
-            searchTerm = '';
-            searchClearBtn.classList.add('hidden');
-            refreshViews();
-            searchInput.focus();
         });
 
         basemapButtons.forEach((btn) => {
