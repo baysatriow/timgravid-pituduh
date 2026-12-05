@@ -328,29 +328,43 @@
                             <!-- Leaflet Drone Map Picker -->
                             <div
                                 id="order-map-shell"
-                                :class="isMapFullscreen ? 'fixed z-[25] flex flex-col rounded-none border-0 shadow-2xl' : 'rounded-xl border border-slate-200 shadow-sm'"
+                                :class="isMapFullscreen ? 'fixed z-[25] flex flex-col rounded-none border-0 shadow-2xl' : 'rounded-xl border border-[#d5dfd8] shadow-sm'"
                                 :style="isMapFullscreen ? mapExpandedStyle : ''"
                                 class="bg-white overflow-hidden"
                             >
-                                <div class="shrink-0 px-3.5 py-2.5 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <span class="font-bold text-slate-700">Peta Drone: klik pin blok hijau atau biru untuk memilih langsung</span>
+                                <div class="shrink-0 px-3.5 py-2.5 map-toolbar-surface flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <select @change="setBasemap($event.target.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer">
-                                            <option value="satellite">Satelit</option>
-                                            <option value="street">Peta Jalan</option>
-                                        </select>
-                                        <label x-show="hasDroneOverlay" class="inline-flex items-center gap-1.5 text-slate-600">
-                                            <span class="font-semibold">Drone:</span>
-                                            <input type="range" min="0" max="100" value="95" @input="setDroneOpacity($event.target.value / 100)" class="w-20 accent-[#274636] cursor-pointer" />
+                                        <span class="font-bold text-[#274636]">Peta Drone</span>
+                                        <span class="text-slate-500 hidden sm:inline">Klik pin hijau atau biru untuk memilih blok</span>
+                                        <span x-show="selectedBlock" x-cloak class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#274636] text-white font-mono text-[11px] font-bold">
+                                            <span>Terpilih:</span>
+                                            <span x-text="selectedBlock"></span>
+                                        </span>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <div class="map-segmented" role="group" aria-label="Pilih tampilan peta">
+                                            <button type="button" @click="setBasemap('satellite')" :class="activeBasemap === 'satellite' ? 'is-active' : ''" class="map-segmented-btn">Satelit</button>
+                                            <button type="button" @click="setBasemap('street')" :class="activeBasemap === 'street' ? 'is-active' : ''" class="map-segmented-btn">Jalan</button>
+                                        </div>
+                                        <label x-show="hasDroneOverlay" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-slate-700">
+                                            <span class="font-semibold text-[#274636]">Drone</span>
+                                            <input type="range" min="0" max="100" x-model="droneOpacityPercent" @input="setDroneOpacity(droneOpacityPercent / 100)" class="w-16 sm:w-20 accent-[#274636] cursor-pointer" />
+                                            <span class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right" x-text="droneOpacityPercent + '%'"></span>
                                         </label>
-                                        <button type="button" @click="fitDroneBounds()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer">Fokus Area</button>
+                                        <button type="button" @click="fitDroneBounds()" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] font-semibold transition cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                                            <span>Fokus Area</span>
+                                        </button>
                                         <button
                                             type="button"
                                             @click="toggleMapFullscreen()"
-                                            :class="isMapFullscreen ? 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'"
-                                            class="px-2.5 py-1 rounded-lg border font-semibold transition cursor-pointer"
-                                            x-text="isMapFullscreen ? 'Kecilkan (Esc)' : 'Perluas Peta'"
-                                        ></button>
+                                            :class="isMapFullscreen ? 'bg-[#274636] border-[#274636] text-white hover:bg-[#1e372a]' : 'bg-white border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef]'"
+                                            class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border font-semibold transition cursor-pointer"
+                                        >
+                                            <svg x-show="!isMapFullscreen" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+                                            <svg x-show="isMapFullscreen" x-cloak class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+                                            <span x-text="isMapFullscreen ? 'Kecilkan (Esc)' : 'Perluas Peta'"></span>
+                                        </button>
                                     </div>
                                 </div>
                                 <div x-show="selectedLocation && blocks.length > 0 && !blocks.some(b => b.latitude !== null && b.longitude !== null)" x-cloak class="shrink-0 px-3.5 py-2 bg-amber-50/90 border-b border-amber-200/80 text-[11px] text-amber-900 font-medium">
@@ -528,6 +542,8 @@
             hasDroneOverlay: false,
             isMapFullscreen: false,
             mapExpandedStyle: '',
+            activeBasemap: 'satellite',
+            droneOpacityPercent: 95,
             customer: { nik: '{{ old("pj_nik", "") }}' },
             isCheckingNik: false, customerExists: false, isNewCustomer: false, isLoading: false,
             selectedLocation: '{{ $locations->first()->code ?? "" }}', selectedBlock: '{{ old("block_id", "") }}', blocks: [],
@@ -669,6 +685,7 @@
 
             setBasemap(type) {
                 if (!orderMapCtx.map || !orderMapCtx.baseLayers) return;
+                this.activeBasemap = type;
                 if (orderMapCtx.currentBaseLayer) orderMapCtx.map.removeLayer(orderMapCtx.currentBaseLayer);
                 orderMapCtx.currentBaseLayer = type === 'street' ? orderMapCtx.baseLayers.street : orderMapCtx.baseLayers.satellite;
                 orderMapCtx.currentBaseLayer.addTo(orderMapCtx.map);
@@ -683,7 +700,7 @@
             fitDroneBounds() {
                 if (!orderMapCtx.map) return;
                 if (orderMapCtx.activeBounds) {
-                    orderMapCtx.map.fitBounds(orderMapCtx.activeBounds, { padding: [8, 8], maxZoom: 23 });
+                    orderMapCtx.map.fitBounds(orderMapCtx.activeBounds, { padding: [28, 28], maxZoom: 23 });
                 } else {
                     const meta = orderMapCtx.locationsMeta?.[this.selectedLocation];
                     if (meta?.latitude && meta?.longitude) {
@@ -705,13 +722,15 @@
                 orderMapCtx.activeBounds = Array.isArray(meta.map_bounds) ? meta.map_bounds : null;
 
                 if (meta.map_type === 'overlay' && meta.map_image_url && orderMapCtx.activeBounds) {
+                    const defaultOpacity = meta.map_default_opacity ?? 0.95;
                     this.hasDroneOverlay = true;
+                    this.droneOpacityPercent = Math.round(defaultOpacity * 100);
                     orderMapCtx.droneOverlay = L.imageOverlay(meta.map_image_url, orderMapCtx.activeBounds, {
-                        opacity: meta.map_default_opacity ?? 0.95,
+                        opacity: defaultOpacity,
                         interactive: false,
                         zIndex: 200
                     }).addTo(orderMapCtx.map);
-                    orderMapCtx.map.fitBounds(orderMapCtx.activeBounds, { padding: [8, 8], maxZoom: 23 });
+                    orderMapCtx.map.fitBounds(orderMapCtx.activeBounds, { padding: [28, 28], maxZoom: 23 });
                 } else if (meta.latitude && meta.longitude) {
                     this.hasDroneOverlay = false;
                     const latLng = [meta.latitude, meta.longitude];

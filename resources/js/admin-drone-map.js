@@ -42,13 +42,14 @@ function initAdminDroneMap() {
     const calibratePanel = document.getElementById('calibrate-panel');
     const saveBoundsBtn = document.getElementById('btn-save-calibration');
     const cancelCalibrateBtn = document.getElementById('btn-cancel-calibration');
-    const basemapSelect = document.getElementById('admin-basemap-select');
+    const basemapButtons = root.querySelectorAll('[data-admin-basemap]');
     const opacitySlider = document.getElementById('admin-drone-opacity');
     const opacityValue = document.getElementById('admin-drone-opacity-val');
     const fitBtn = document.getElementById('btn-fit-drone');
     const fullscreenBtn = document.getElementById('btn-toggle-fullscreen');
     const statusFilterEl = document.getElementById('admin-map-status-filter');
     const searchInputEl = document.getElementById('admin-map-block-search');
+    const searchClearBtn = document.getElementById('admin-map-block-search-clear');
     const plottedCountEl = document.getElementById('admin-plotted-count');
     const landmarkListEl = document.getElementById('admin-landmark-list');
 
@@ -78,7 +79,7 @@ function initAdminDroneMap() {
             interactive: false,
             zIndex: 200,
         }).addTo(map);
-        map.fitBounds(currentBounds, { padding: [8, 8], maxZoom });
+        map.fitBounds(currentBounds, { padding: [28, 28], maxZoom });
     } else {
         map.setView([locationData.latitude, locationData.longitude], 18);
     }
@@ -734,10 +735,14 @@ function initAdminDroneMap() {
     });
 
     // Controls: Basemap, Opacity, Fit, Fullscreen, Filter, Search
-    basemapSelect?.addEventListener('change', (e) => {
-        map.removeLayer(currentBase);
-        currentBase = e.target.value === 'street' ? baseLayers.street : baseLayers.satellite;
-        currentBase.addTo(map);
+    basemapButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.adminBasemap;
+            map.removeLayer(currentBase);
+            currentBase = target === 'street' ? baseLayers.street : baseLayers.satellite;
+            currentBase.addTo(map);
+            basemapButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+        });
     });
 
     opacitySlider?.addEventListener('input', (e) => {
@@ -748,7 +753,7 @@ function initAdminDroneMap() {
 
     fitBtn?.addEventListener('click', () => {
         if (currentBounds) {
-            map.fitBounds(currentBounds, { padding: [8, 8], maxZoom });
+            map.fitBounds(currentBounds, { padding: [28, 28], maxZoom });
         } else {
             map.setView([locationData.latitude, locationData.longitude], 18);
         }
@@ -770,6 +775,7 @@ function initAdminDroneMap() {
 
     searchInputEl?.addEventListener('input', (e) => {
         searchTerm = e.target.value.trim().toLowerCase();
+        searchClearBtn?.classList.toggle('hidden', !searchTerm);
         renderBlocks();
         if (searchTerm) {
             const exact = blocks.find((b) => b.id.toLowerCase() === searchTerm && b.latitude !== null);
@@ -777,6 +783,31 @@ function initAdminDroneMap() {
                 map.flyTo([exact.latitude, exact.longitude], focusZoom, { duration: 0.45 });
             }
         }
+    });
+
+    searchInputEl?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (!searchTerm) return;
+        const match = blocks.find(
+            (b) =>
+                b.latitude !== null &&
+                (activeFilter === 'all' || b.status === activeFilter) &&
+                (b.id.toLowerCase().includes(searchTerm) || (b.zone || '').toLowerCase().includes(searchTerm)),
+        );
+        if (match) {
+            map.flyTo([match.latitude, match.longitude], focusZoom, { duration: 0.45 });
+            blockMarkers.get(match.id)?.openTooltip();
+        }
+    });
+
+    searchClearBtn?.addEventListener('click', () => {
+        if (!searchInputEl) return;
+        searchInputEl.value = '';
+        searchTerm = '';
+        searchClearBtn.classList.add('hidden');
+        renderBlocks();
+        searchInputEl.focus();
     });
 
     // Listen for "Clear Pin" action from detail modal
