@@ -17,10 +17,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const mapDiv = document.getElementById('leaflet-map');
     const mapShell = document.getElementById('public-map-shell');
     const searchInput = document.getElementById('public-block-search');
+    const searchClearBtn = document.getElementById('public-block-search-clear');
     const statusFilter = document.getElementById('public-status-filter');
-    const basemapSelect = document.getElementById('public-basemap-select');
+    const basemapButtons = document.querySelectorAll('[data-public-basemap]');
     const opacityWrap = document.getElementById('public-opacity-wrap');
     const opacitySlider = document.getElementById('public-drone-opacity');
+    const opacityVal = document.getElementById('public-drone-opacity-val');
     const fitBtn = document.getElementById('public-btn-fit');
     const fullscreenBtn = document.getElementById('public-btn-fullscreen');
     const landmarksCard = document.getElementById('public-landmarks-card');
@@ -93,7 +95,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (loc?.map_type === 'overlay' && loc?.map_image_url && currentBounds) {
                 const defaultOpacity = typeof loc.map_default_opacity === 'number' ? loc.map_default_opacity : 0.95;
-                if (opacitySlider) opacitySlider.value = String(Math.round(defaultOpacity * 100));
+                const pct = Math.round(defaultOpacity * 100);
+                if (opacitySlider) opacitySlider.value = String(pct);
+                if (opacityVal) opacityVal.textContent = `${pct}%`;
                 opacityWrap?.classList.remove('hidden');
 
                 droneOverlay = L.imageOverlay(loc.map_image_url, currentBounds, {
@@ -102,7 +106,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     zIndex: 200,
                 }).addTo(map);
 
-                map.fitBounds(currentBounds, { padding: [8, 8], maxZoom: 23 });
+                map.fitBounds(currentBounds, { padding: [28, 28], maxZoom: 23 });
             } else if (loc?.latitude && loc?.longitude) {
                 opacityWrap?.classList.add('hidden');
                 const latLng = [loc.latitude, loc.longitude];
@@ -326,6 +330,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         searchInput?.addEventListener('input', (e) => {
             searchTerm = e.target.value.trim().toLowerCase();
+            searchClearBtn?.classList.toggle('hidden', !searchTerm);
             refreshViews();
             if (searchTerm) {
                 const exact = currentBlocks.find((b) => b.id.toLowerCase() === searchTerm && b.latitude !== null);
@@ -336,19 +341,44 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        basemapSelect?.addEventListener('change', (e) => {
-            map.removeLayer(currentBase);
-            currentBase = e.target.value === 'street' ? baseLayers.street : baseLayers.satellite;
-            currentBase.addTo(map);
+        searchInput?.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            if (!searchTerm) return;
+            const match = currentBlocks.find((b) => matchesStatus(b) && matchesSearch(b) && b.latitude !== null);
+            if (match) {
+                map.flyTo([match.latitude, match.longitude], 22.5, { duration: 0.45 });
+                setTimeout(() => blockMarkers.get(match.id)?.openPopup(), 450);
+            }
+        });
+
+        searchClearBtn?.addEventListener('click', () => {
+            if (!searchInput) return;
+            searchInput.value = '';
+            searchTerm = '';
+            searchClearBtn.classList.add('hidden');
+            refreshViews();
+            searchInput.focus();
+        });
+
+        basemapButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.publicBasemap;
+                map.removeLayer(currentBase);
+                currentBase = target === 'street' ? baseLayers.street : baseLayers.satellite;
+                currentBase.addTo(map);
+                basemapButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+            });
         });
 
         opacitySlider?.addEventListener('input', (e) => {
+            if (opacityVal) opacityVal.textContent = `${e.target.value}%`;
             if (droneOverlay) droneOverlay.setOpacity(Number(e.target.value) / 100);
         });
 
         fitBtn?.addEventListener('click', () => {
             if (currentBounds) {
-                map.fitBounds(currentBounds, { padding: [8, 8], maxZoom: 23 });
+                map.fitBounds(currentBounds, { padding: [28, 28], maxZoom: 23 });
             } else if (currentLocation?.latitude && currentLocation?.longitude) {
                 map.setView([currentLocation.latitude, currentLocation.longitude], 18);
             }

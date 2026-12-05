@@ -137,8 +137,18 @@ export function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-const FULLSCREEN_BTN_IDLE = ['bg-white', 'border-slate-200', 'text-slate-700', 'hover:bg-slate-100'];
-const FULLSCREEN_BTN_ACTIVE = ['bg-slate-900', 'border-slate-900', 'text-white', 'hover:bg-slate-800'];
+const FULLSCREEN_BTN_IDLE = ['bg-white', 'border-[#cdd8d1]', 'text-[#274636]', 'hover:bg-[#edf3ef]'];
+const FULLSCREEN_BTN_ACTIVE = ['bg-[#274636]', 'border-[#274636]', 'text-white', 'hover:bg-[#1e372a]'];
+
+const EXPAND_ICON_SVG = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>';
+const COLLAPSE_ICON_SVG = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+
+function renderExpandButton(buttonEl, expanded, idleLabel, activeLabel) {
+    if (!buttonEl) return;
+    buttonEl.innerHTML = `${expanded ? COLLAPSE_ICON_SVG : EXPAND_ICON_SVG}<span>${escapeHtml(expanded ? activeLabel : idleLabel)}</span>`;
+    buttonEl.classList.remove(...(expanded ? FULLSCREEN_BTN_IDLE : FULLSCREEN_BTN_ACTIVE));
+    buttonEl.classList.add(...(expanded ? FULLSCREEN_BTN_ACTIVE : FULLSCREEN_BTN_IDLE));
+}
 
 export function createFullscreenController({
     shellEl,
@@ -232,11 +242,7 @@ export function createFullscreenController({
             mapEl.style.minHeight = '0';
             mapEl.style.height = 'auto';
 
-            if (buttonEl) {
-                buttonEl.textContent = activeLabel;
-                buttonEl.classList.remove(...FULLSCREEN_BTN_IDLE);
-                buttonEl.classList.add(...FULLSCREEN_BTN_ACTIVE);
-            }
+            renderExpandButton(buttonEl, true, idleLabel, activeLabel);
 
             window.addEventListener('resize', handleResize);
         } else {
@@ -272,16 +278,13 @@ export function createFullscreenController({
             mapEl.style.minHeight = '';
             mapEl.style.height = '';
 
-            if (buttonEl) {
-                buttonEl.textContent = idleLabel;
-                buttonEl.classList.remove(...FULLSCREEN_BTN_ACTIVE);
-                buttonEl.classList.add(...FULLSCREEN_BTN_IDLE);
-            }
+            renderExpandButton(buttonEl, false, idleLabel, activeLabel);
         }
 
         refreshMapSize();
     }
 
+    renderExpandButton(buttonEl, false, idleLabel, activeLabel);
     buttonEl?.addEventListener('click', () => setFullscreen(!active));
 
     document.addEventListener('keydown', (e) => {

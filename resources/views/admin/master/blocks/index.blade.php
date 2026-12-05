@@ -278,30 +278,51 @@
 
                 <!-- PETA DRONE INTERAKTIF & TOOL PLOTTING -->
                 <div id="admin-drone-map-root" data-csrf="{{ csrf_token() }}" data-config='@json($adminMapConfig)'>
-                    <div id="admin-map-shell" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div id="admin-map-shell" class="bg-white rounded-2xl border border-[#d5dfd8] shadow-sm overflow-hidden">
                         <!-- Toolbar Mode & Kontrol -->
-                        <div class="shrink-0 p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/80 space-y-3">
+                        <div class="shrink-0 p-3.5 sm:p-4 map-toolbar-surface space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    <button type="button" data-map-mode="view" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-transparent bg-[#274636] hover:bg-[#1e382b] text-white shadow-sm transition cursor-pointer">Lihat Peta</button>
-                                    <button type="button" data-map-mode="pin-block" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">Pin Blok</button>
-                                    <button type="button" data-map-mode="add-landmark" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">Tambah Penanda</button>
+                                    <button type="button" data-map-mode="view" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-transparent bg-[#274636] hover:bg-[#1e382b] text-white shadow-sm transition cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                        <span>Lihat Peta</span>
+                                    </button>
+                                    <button type="button" data-map-mode="pin-block" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3" stroke-width="2"/></svg>
+                                        <span>Pin Blok</span>
+                                    </button>
+                                    <button type="button" data-map-mode="add-landmark" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 21V5m0 0h11l-1.5 4.5L15 14H4"/></svg>
+                                        <span>Tambah Penanda</span>
+                                    </button>
                                     @if($selectedLocation->map_type === 'overlay' && $selectedLocation->map_image_url)
-                                        <button type="button" data-map-mode="calibrate" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">Kalibrasi Foto</button>
+                                        <button type="button" data-map-mode="calibrate" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M9 12h6M12 9v6"/></svg>
+                                            <span>Kalibrasi Foto</span>
+                                        </button>
                                     @endif
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span id="admin-plotted-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">0 / {{ count($blocks) }} blok ter-pin</span>
-                                    <button type="button" id="btn-fit-drone" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Fokus Area</button>
-                                    <button type="button" id="btn-toggle-fullscreen" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">Perluas Peta</button>
+                                    <span id="admin-plotted-count" class="inline-flex items-center h-8 text-[11px] font-bold px-2.5 rounded-lg bg-[#e9f2ec] text-[#274636] border border-[#c5d9cc]">0 / {{ count($blocks) }} blok ter-pin</span>
+                                    <button type="button" id="btn-fit-drone" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                                        <span>Fokus Area</span>
+                                    </button>
+                                    <button type="button" id="btn-toggle-fullscreen" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">Perluas Peta</button>
                                 </div>
                             </div>
 
                             <!-- Bar Filter, Cari, Basemap & Transparansi -->
-                            <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200/70">
-                                <input type="text" id="admin-map-block-search" placeholder="Cari kode blok / zona..." class="w-44 sm:w-52 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
-                                <select id="admin-map-status-filter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <div class="flex flex-wrap items-center gap-2 pt-2.5 border-t border-[#dde5df]">
+                                <div class="relative">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+                                    <input type="text" id="admin-map-block-search" placeholder="Cari kode blok / zona..." class="w-44 sm:w-52 h-8 rounded-lg border border-[#cdd8d1] bg-white pl-8 pr-7 text-xs text-slate-700 placeholder-slate-400 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
+                                    <button type="button" id="admin-map-block-search-clear" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Hapus pencarian">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    </button>
+                                </div>
+                                <select id="admin-map-status-filter" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
                                     <option value="all">Semua Status</option>
                                     <option value="available">Tersedia</option>
                                     <option value="reserved">Dipesan</option>
@@ -309,15 +330,15 @@
                                     <option value="occupied_2">Terisi 2</option>
                                     <option value="occupied_3">Penuh</option>
                                 </select>
-                                <select id="admin-basemap-select" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
-                                    <option value="satellite">Basemap: Satelit</option>
-                                    <option value="street">Basemap: Peta Jalan</option>
-                                </select>
+                                <div class="map-segmented" role="group" aria-label="Pilih tampilan peta">
+                                    <button type="button" data-admin-basemap="satellite" class="map-segmented-btn is-active">Satelit</button>
+                                    <button type="button" data-admin-basemap="street" class="map-segmented-btn">Jalan</button>
+                                </div>
                                 @if($selectedLocation->map_type === 'overlay' && $selectedLocation->map_image_url)
-                                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 ml-auto">
-                                        <span class="font-semibold">Foto Drone:</span>
-                                        <input type="range" id="admin-drone-opacity" min="0" max="100" value="{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}" class="w-24 accent-[#274636] cursor-pointer" />
-                                        <span id="admin-drone-opacity-val" class="font-mono text-[11px] font-bold text-slate-700 w-9">{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}%</span>
+                                    <label class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-xs text-slate-700 ml-auto">
+                                        <span class="font-semibold text-[#274636]">Drone</span>
+                                        <input type="range" id="admin-drone-opacity" min="0" max="100" value="{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}" class="w-20 sm:w-24 accent-[#274636] cursor-pointer" />
+                                        <span id="admin-drone-opacity-val" class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right">{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}%</span>
                                     </label>
                                 @endif
                             </div>
