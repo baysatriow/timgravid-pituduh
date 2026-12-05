@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Mapping;
 
+use App\Models\Customer;
 use App\Models\GraveBlock;
 use App\Models\Location;
 use App\Models\LocationLandmark;
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -181,5 +183,39 @@ class InteractiveMapFeatureTest extends TestCase
             ->assertJsonPath('blocks.0.zone', 'Tengah')
             ->assertJsonPath('landmarks.0.name', 'Pintu Masuk Utama')
             ->assertJsonPath('landmarks.0.type', 'entrance');
+    }
+
+    public function test_all_map_enabled_pages_render_without_blade_or_server_errors(): void
+    {
+        $admin = $this->makeUser('admin');
+        $location = $this->makeLocation();
+        $block = GraveBlock::create([
+            'id' => 'KA-020',
+            'location_code' => $location->code,
+            'status' => 'occupied_1',
+            'latitude' => -6.92255,
+            'longitude' => 107.60162,
+            'zone' => 'Utara',
+        ]);
+        $customer = Customer::create([
+            'name' => 'Penanggung Jawab Uji',
+            'nik' => '3273010101900001',
+            'phone_number' => '081234567890',
+            'address' => 'Bandung',
+        ]);
+        $order = Order::create([
+            'customer_id' => $customer->id,
+            'block_id' => $block->id,
+            'deceased_name' => 'Almarhum Uji',
+            'relationship' => 'Orang Tua',
+            'burial_date' => now()->subYear(),
+            'status' => 'active',
+            'created_by' => $admin->id,
+        ]);
+
+        $this->get(route('landing'))->assertOk();
+        $this->actingAs($admin)->get(route('blocks.index', ['location' => 'KA']))->assertOk();
+        $this->actingAs($admin)->get(route('orders.create'))->assertOk();
+        $this->actingAs($admin)->get(route('orders.show', $order->id))->assertOk();
     }
 }
