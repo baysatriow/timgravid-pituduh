@@ -77,51 +77,75 @@
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-                    <!-- Dropdown Pilihan PJ Terdaftar -->
-                    <div class="md:col-span-2 relative" @click.away="pjDropdownOpen = false">
+                    <!-- Dropdown Pilihan PJ Terdaftar (Fully Custom Searchable) -->
+                    <div class="md:col-span-2 relative" @click.away="pjDropdownOpen = false" @keydown.escape.window="pjDropdownOpen = false">
                         <label class="block text-sm font-bold text-slate-700 mb-1">Pilih Penanggung Jawab Terdaftar</label>
                         
                         <!-- Toggle Button -->
-                        <div @click="pjDropdownOpen = !pjDropdownOpen" 
-                             class="flex justify-between items-center w-full px-4 py-3 border border-slate-300 rounded-lg bg-white cursor-pointer hover:border-slate-400 focus-within:ring-2 focus-within:ring-slate-500 text-sm transition">
-                            <span class="font-medium text-slate-800" x-text="pjSelectedName"></span>
-                            <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                        </div>
+                        <button type="button"
+                             @click="pjDropdownOpen = !pjDropdownOpen; if (pjDropdownOpen) { pjVisibleLimit = 80; $nextTick(() => $refs.pjSearchInput?.focus()); }"
+                             class="flex justify-between items-center w-full px-4 py-3 border border-[#cdd8d1] rounded-lg bg-white cursor-pointer hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 text-sm transition text-left">
+                            <span class="font-semibold text-slate-800 truncate" x-text="pjSelectedName"></span>
+                            <svg class="h-4 w-4 text-slate-500 transition-transform duration-150 shrink-0 ml-2" :class="pjDropdownOpen ? 'rotate-180 text-[#274636]' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
 
                         <!-- Dropdown Panel -->
-                        <div x-show="pjDropdownOpen" 
+                        <div x-show="pjDropdownOpen"
                              x-transition
-                             class="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden" 
+                             class="absolute z-50 mt-1.5 w-full bg-white border border-[#cdd8d1] rounded-xl shadow-2xl overflow-hidden"
                              style="display: none;">
                             
                             <!-- Search Input inside dropdown -->
-                            <div class="p-3 border-b border-slate-100 bg-slate-50">
-                                <input type="text" 
-                                       x-model="pjSearchQuery" 
-                                       @click.stop 
-                                       placeholder="Cari nama atau NIK..." 
-                                       class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-slate-500 focus:border-slate-500 bg-white">
+                            <div class="p-2.5 border-b border-[#dde5df] bg-[#f7f9f7]">
+                                <div class="relative">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+                                    <input type="text"
+                                           x-ref="pjSearchInput"
+                                           x-model="pjSearchQuery"
+                                           @input="pjVisibleLimit = 80"
+                                           @click.stop
+                                           placeholder="Cari nama atau NIK penanggung jawab..."
+                                           class="w-full h-9 pl-8 pr-8 border border-[#cdd8d1] rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#274636] focus:border-[#274636] bg-white">
+                                    <button type="button" x-show="pjSearchQuery" @click.stop="pjSearchQuery = ''; pjVisibleLimit = 80; $refs.pjSearchInput?.focus();" class="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Hapus pencarian">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- List -->
-                            <div class="max-h-60 overflow-y-auto divide-y divide-slate-150">
+                            <div class="timgravid-dropdown-list max-h-64 overflow-y-auto divide-y divide-slate-100">
                                 <!-- Option Manual Input -->
-                                <div @click="selectCustomer('', '')" 
-                                     class="px-4 py-3 text-xs font-bold text-rose-600 hover:bg-slate-50 cursor-pointer transition">
-                                    -- Input Data PJ Baru (Manual) --
-                                </div>
+                                <button type="button" @click="selectCustomer('', '')"
+                                     class="w-full text-left px-4 py-2.5 text-xs font-bold text-[#274636] bg-[#f4f8f5] hover:bg-[#e7f0ea] cursor-pointer transition">
+                                    + Input Data PJ Baru (Manual)
+                                </button>
                                 
-                                <template x-for="c in filteredCustomers()" :key="c.nik">
-                                    <div @click="selectCustomer(c.nik, c.name)" 
-                                         class="px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer transition flex flex-col">
-                                        <span class="font-bold text-slate-800" x-text="c.name"></span>
-                                        <span class="text-xs text-slate-400 font-mono mt-0.5" x-text="c.nik"></span>
-                                    </div>
+                                <template x-for="c in filteredCustomers().slice(0, pjVisibleLimit)" :key="c.nik">
+                                    <button type="button" @click="selectCustomer(c.nik, c.name)"
+                                         :class="customer.nik === c.nik ? 'bg-[#e4efe8] text-[#274636]' : 'text-slate-700 hover:bg-[#f2f6f3]'"
+                                         class="w-full text-left px-4 py-2.5 text-sm cursor-pointer transition flex items-center justify-between gap-2">
+                                        <span class="min-w-0">
+                                            <span class="block font-bold text-slate-800 truncate" x-text="c.name"></span>
+                                            <span class="block text-xs text-slate-500 font-mono mt-0.5" x-text="c.nik"></span>
+                                        </span>
+                                        <svg x-show="customer.nik === c.nik" class="w-4 h-4 text-[#274636] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                    </button>
                                 </template>
 
-                                <div x-show="filteredCustomers().length === 0" class="px-4 py-4 text-xs text-slate-400 italic text-center">
-                                    Data tidak ditemukan.
+                                <button type="button"
+                                    x-show="filteredCustomers().length > pjVisibleLimit"
+                                    @click.stop="pjVisibleLimit += 80"
+                                    class="w-full px-4 py-2 text-center text-xs font-bold text-[#274636] bg-[#f4f8f5] hover:bg-[#e7f0ea] cursor-pointer transition"
+                                    x-text="'Tampilkan 80 lagi (sisa ' + (filteredCustomers().length - pjVisibleLimit) + ')'">
+                                </button>
+
+                                <div x-show="filteredCustomers().length === 0" class="px-4 py-5 text-xs text-slate-400 italic text-center">
+                                    Data penanggung jawab tidak ditemukan.
                                 </div>
+                            </div>
+
+                            <div class="px-4 py-1.5 bg-[#f7f9f7] border-t border-[#dde5df] text-[10px] font-semibold text-slate-500"
+                                 x-text="'Total ' + filteredCustomers().length + ' penanggung jawab'">
                             </div>
                         </div>
 
@@ -292,9 +316,15 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-slate-700 mb-1">Blok Terpilih</label>
-                                <input type="text" id="block-display" x-model="selectedBlock" readonly class="block w-full px-4 py-3 border border-slate-300 rounded-lg bg-slate-100 text-slate-600 font-mono font-bold text-center cursor-not-allowed">
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Pilih / Cari Blok Makam</label>
+                                <button
+                                    type="button"
+                                    id="order-block-picker-trigger"
+                                    class="w-full h-11 px-3.5 rounded-lg border border-[#cdd8d1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 text-xs transition cursor-pointer shadow-xs"
+                                    aria-haspopup="listbox"
+                                ></button>
                                 <input type="hidden" name="block_id" x-model="selectedBlock">
+                                <p class="text-[11px] text-slate-400 mt-1">Bisa pilih langsung dari dropdown ini, klik pin di peta, atau klik petak grid.</p>
                             </div>
                             <div class="pt-2 bg-slate-50 p-4 rounded-lg border border-slate-200">
                                 <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Legenda Peta</h4>
@@ -534,6 +564,7 @@
         currentMarker: null,
         currentCircle: null,
         activeBounds: null,
+        blockDropdown: null,
         locationsMeta: @json($locationsMapMeta),
     };
 
@@ -556,6 +587,7 @@
             customersList: @json($customers->map(fn($c) => ['name' => $c->name, 'nik' => $c->nik])),
             pjDropdownOpen: false,
             pjSearchQuery: '',
+            pjVisibleLimit: 80,
             pjSelectedName: '-- Input Data PJ Baru (Manual) --',
             blockSearch: '',
             blockFilter: 'all',
@@ -645,10 +677,30 @@
                     console.error("Failed to initialize Leaflet map:", e);
                 }
 
+                const blockTrigger = document.getElementById('order-block-picker-trigger');
+                if (blockTrigger && typeof window.createSearchableDropdown === 'function') {
+                    orderMapCtx.blockDropdown = window.createSearchableDropdown({
+                        triggerEl: blockTrigger,
+                        placeholder: 'Pilih atau cari kode blok...',
+                        searchPlaceholder: 'Cari kode blok atau zona...',
+                        emptyText: 'Tidak ada blok yang tersedia.',
+                        minWidth: 300,
+                        tabs: [
+                            { id: 'all', label: 'Semua', predicate: () => true },
+                            { id: 'available', label: 'Tersedia', predicate: (item) => item.mapStatus === 'available' },
+                            { id: 'owned', label: 'Milik PJ', predicate: (item) => item.mapStatus === 'owned' },
+                            { id: 'pinned', label: 'Ter-pin', predicate: (item) => item.isPinned },
+                        ],
+                        onSelect: (item) => {
+                            this.selectBlock(item.value);
+                        },
+                    });
+                }
+
                 if (this.selectedLocation) this.fetchBlocks();
 
                 document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape' && this.isMapFullscreen && !window.Swal?.isVisible()) {
+                    if (e.key === 'Escape' && this.isMapFullscreen && !window.Swal?.isVisible() && !document.querySelector('.timgravid-dropdown-popover')) {
                         this.toggleMapFullscreen(false);
                     }
                 });
@@ -832,6 +884,8 @@
             
             fetchBlocks() {
                 this.isLoading = true; this.blocks = []; this.selectedBlock = ''; this.customerHasGrave = false;
+                orderMapCtx.blockDropdown?.setItems([]);
+                orderMapCtx.blockDropdown?.setValue('');
                 
                 this.updateGISMap();
 
@@ -840,6 +894,27 @@
                     .then(data => { 
                         this.blocks = data; 
                         if (data.some(block => block.map_status === 'owned')) { this.customerHasGrave = true; }
+                        if (orderMapCtx.blockDropdown) {
+                            const selectable = data
+                                .filter(b => b.is_clickable)
+                                .map(b => {
+                                    const isPinned = b.latitude !== null && b.longitude !== null;
+                                    const isOwned = b.map_status === 'owned';
+                                    return {
+                                        value: b.id,
+                                        label: b.id,
+                                        subtitle: (isOwned ? 'Milik PJ (Bisa Tumpuk)' : 'Tersedia') + (b.zone ? ` · Zona ${b.zone}` : ''),
+                                        dotColor: isOwned ? '#2563eb' : '#10b981',
+                                        badge: isPinned ? 'Ter-pin' : null,
+                                        badgeClass: 'bg-[#e3f1e8] text-[#274636]',
+                                        mapStatus: b.map_status,
+                                        isPinned,
+                                        searchText: `${b.id} ${b.zone || ''} ${isOwned ? 'milik pj tumpuk' : 'tersedia'}`,
+                                    };
+                                });
+                            orderMapCtx.blockDropdown.setItems(selectable);
+                            orderMapCtx.blockDropdown.setValue(this.selectedBlock || '');
+                        }
                         this.renderOrderBlockPins();
                         this.isLoading = false; 
                     });
@@ -847,6 +922,7 @@
             
             selectBlock(blockId) {
                 this.selectedBlock = blockId;
+                orderMapCtx.blockDropdown?.setValue(blockId);
                 this.renderOrderBlockPins();
                 const picked = this.blocks.find(b => b.id === blockId);
                 if (picked && picked.latitude !== null && picked.longitude !== null && orderMapCtx.map) {

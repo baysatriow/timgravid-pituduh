@@ -288,7 +288,7 @@ export function createFullscreenController({
     buttonEl?.addEventListener('click', () => setFullscreen(!active));
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && active && !window.Swal?.isVisible()) {
+        if (e.key === 'Escape' && active && !window.Swal?.isVisible() && !document.querySelector('.timgravid-dropdown-popover')) {
             setFullscreen(false);
         }
     });
@@ -296,5 +296,433 @@ export function createFullscreenController({
     return {
         isFullscreen: () => active,
         setFullscreen,
+    };
+}
+
+export function createSearchableDropdown({
+    triggerEl,
+    placeholder = 'Pilih item...',
+    searchPlaceholder = 'Ketik untuk mencari...',
+    emptyText = 'Tidak ada data yang cocok.',
+    items = [],
+    value = '',
+    tabs = [],
+    pageSize = 80,
+    minWidth = 280,
+    maxHeight = 320,
+    renderTrigger = null,
+    onSelect = () => {},
+}) {
+    if (!triggerEl) {
+        return {
+            setItems: () => {},
+            setValue: () => {},
+            open: () => {},
+            close: () => {},
+            refresh: () => {},
+        };
+    }
+
+    let allItems = Array.isArray(items) ? items : [];
+    let selectedValue = value ?? '';
+    let activeTab = tabs.length > 0 ? tabs[0].id : null;
+    let query = '';
+    let visibleLimit = pageSize;
+    let highlightedIndex = -1;
+    let isOpen = false;
+    let popoverEl = null;
+    let searchInputEl = null;
+    let searchClearEl = null;
+    let tabsWrapEl = null;
+    let listEl = null;
+    let footerEl = null;
+    let currentFiltered = [];
+
+    function getSelectedItem() {
+        return allItems.find((item) => String(item.value) === String(selectedValue)) || null;
+    }
+
+    function updateTriggerDisplay() {
+        const selected = getSelectedItem();
+        if (typeof renderTrigger === 'function') {
+            renderTrigger(triggerEl, selected, isOpen);
+            return;
+        }
+
+        const labelHtml = selected
+            ? `<span class="inline-flex items-center gap-2 min-w-0">
+                    ${selected.dotColor ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(selected.dotColor)};"></span>` : ''}
+                    <span class="font-bold text-slate-800 truncate">${escapeHtml(selected.label)}</span>
+                    ${selected.subtitle ? `<span class="text-[11px] text-slate-400 truncate hidden sm:inline">${escapeHtml(selected.subtitle)}</span>` : ''}
+               </span>`
+            : `<span class="text-slate-400 font-medium truncate">${escapeHtml(placeholder)}</span>`;
+
+        const badgeHtml = selected?.badge
+            ? `<span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded ${selected.badgeClass || 'bg-slate-100 text-slate-600'}">${escapeHtml(selected.badge)}</span>`
+            : '';
+
+        triggerEl.innerHTML = `
+            <span class="flex items-center gap-2 min-w-0 flex-1 text-left">${labelHtml}</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+                ${badgeHtml}
+                <svg class="w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isOpen ? 'rotate-180 text-[#274636]' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </span>
+        `;
+    }
+
+    function computeFilteredItems() {
+        const q = query.trim().toLowerCase();
+        const tabDef = tabs.find((t) => t.id === activeTab);
+
+        return allItems.filter((item) => {
+            if (tabDef && typeof tabDef.predicate === 'function' && !tabDef.predicate(item)) {
+                return false;
+            }
+            if (!q) return true;
+            const hay = `${item.label || ''} ${item.subtitle || ''} ${item.searchText || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
+    }
+
+    function renderTabs() {
+        if (!tabsWrapEl || tabs.length === 0) return;
+        const q = query.trim().toLowerCase();
+        tabsWrapEl.innerHTML = '';
+
+        tabs.forEach((tab) => {
+            const count = allItems.filter((item) => {
+                if (typeof tab.predicate === 'function' && !tab.predicate(item)) return false;
+                if (!q) return true;
+                const hay = `${item.label || ''} ${item.subtitle || ''} ${item.searchText || ''}`.toLowerCase();
+                return hay.includes(q);
+            }).length;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isActive = tab.id === activeTab;
+            btn.className = `px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                isActive
+                    ? 'bg-[#274636] text-white shadow-xs'
+                    : 'bg-white text-slate-600 border border-[#d5dfd8] hover:bg-[#edf3ef] hover:text-[#274636]'
+            }`;
+            btn.textContent = `${tab.label} (${count})`;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeTab = tab.id;
+                visibleLimit = pageSize;
+                highlightedIndex = 0;
+                renderTabs();
+                renderList();
+                searchInputEl?.focus();
+            });
+            tabsWrapEl.append(btn);
+        });
+    }
+
+    function syncHighlight(scrollIntoView = false) {
+        if (!listEl) return;
+        const buttons = listEl.querySelectorAll('[data-dropdown-index]');
+        buttons.forEach((btn) => {
+            const idx = Number(btn.dataset.dropdownIndex);
+            const active = idx === highlightedIndex;
+            btn.classList.toggle('is-highlighted', active);
+            if (active && scrollIntoView) {
+                btn.scrollIntoView({ block: 'nearest' });
+            }
+        });
+    }
+
+    function renderList() {
+        if (!listEl) return;
+        currentFiltered = computeFilteredItems();
+        listEl.innerHTML = '';
+
+        if (currentFiltered.length === 0) {
+            listEl.innerHTML = `<div class="px-3.5 py-6 text-center text-xs text-slate-400 italic">${escapeHtml(emptyText)}</div>`;
+            if (footerEl) {
+                footerEl.textContent = '0 data ditemukan';
+            }
+            return;
+        }
+
+        const shown = currentFiltered.slice(0, visibleLimit);
+        if (highlightedIndex >= shown.length) highlightedIndex = shown.length - 1;
+        if (highlightedIndex < 0) highlightedIndex = 0;
+
+        const frag = document.createDocumentFragment();
+        shown.forEach((item, idx) => {
+            const isSelected = String(item.value) === String(selectedValue);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.dropdownIndex = String(idx);
+            btn.className = `timgravid-dropdown-item w-full px-3 py-2 text-left flex items-center justify-between gap-2.5 text-xs transition cursor-pointer ${
+                isSelected ? 'is-selected font-bold text-[#274636]' : 'text-slate-700 hover:bg-[#f2f6f3]'
+            }`;
+
+            const checkSvg = isSelected
+                ? '<svg class="w-3.5 h-3.5 text-[#274636] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>'
+                : '';
+
+            btn.innerHTML = `
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                    ${item.dotColor ? `<span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10" style="background:${escapeHtml(item.dotColor)};"></span>` : ''}
+                    <span class="min-w-0 flex-1">
+                        <span class="block truncate font-bold text-slate-800">${escapeHtml(item.label)}</span>
+                        ${item.subtitle ? `<span class="block truncate text-[11px] font-normal text-slate-500">${escapeHtml(item.subtitle)}</span>` : ''}
+                    </span>
+                </span>
+                <span class="flex items-center gap-1.5 shrink-0">
+                    ${item.badge ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${item.badgeClass || 'bg-slate-100 text-slate-600'}">${escapeHtml(item.badge)}</span>` : ''}
+                    ${checkSvg}
+                </span>
+            `;
+
+            btn.addEventListener('mouseenter', () => {
+                highlightedIndex = idx;
+                syncHighlight(false);
+            });
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                chooseItem(item);
+            });
+            frag.append(btn);
+        });
+
+        if (currentFiltered.length > shown.length) {
+            const moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.className = 'w-full px-3 py-2 text-center text-[11px] font-bold text-[#274636] bg-[#f4f8f5] hover:bg-[#e7f0ea] border-t border-[#dde5df] transition cursor-pointer';
+            moreBtn.textContent = `Tampilkan ${Math.min(pageSize, currentFiltered.length - shown.length)} lagi (sisa ${currentFiltered.length - shown.length})`;
+            moreBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                visibleLimit += pageSize;
+                renderList();
+            });
+            frag.append(moreBtn);
+        }
+
+        listEl.append(frag);
+        syncHighlight(false);
+
+        if (footerEl) {
+            footerEl.textContent =
+                currentFiltered.length > shown.length
+                    ? `Menampilkan ${shown.length} dari ${currentFiltered.length} data`
+                    : `Total ${currentFiltered.length} data`;
+        }
+    }
+
+    function positionPopover() {
+        if (!popoverEl || !isOpen) return;
+        const rect = triggerEl.getBoundingClientRect();
+        const width = Math.max(rect.width, minWidth);
+        const viewportW = window.innerWidth;
+        const viewportH = window.innerHeight;
+        const left = Math.max(8, Math.min(rect.left, viewportW - width - 8));
+
+        const spaceBelow = viewportH - rect.bottom - 10;
+        const spaceAbove = rect.top - 10;
+        const openUpward = spaceBelow < 240 && spaceAbove > spaceBelow;
+
+        popoverEl.style.position = 'fixed';
+        popoverEl.style.zIndex = '60';
+        popoverEl.style.left = `${left}px`;
+        popoverEl.style.width = `${Math.min(width, viewportW - 16)}px`;
+
+        if (openUpward) {
+            popoverEl.style.top = 'auto';
+            popoverEl.style.bottom = `${viewportH - rect.top + 6}px`;
+            if (listEl) listEl.style.maxHeight = `${Math.max(140, Math.min(maxHeight, spaceAbove - 110))}px`;
+        } else {
+            popoverEl.style.bottom = 'auto';
+            popoverEl.style.top = `${rect.bottom + 6}px`;
+            if (listEl) listEl.style.maxHeight = `${Math.max(140, Math.min(maxHeight, spaceBelow - 110))}px`;
+        }
+    }
+
+    function chooseItem(item) {
+        selectedValue = item.value;
+        close();
+        updateTriggerDisplay();
+        onSelect(item);
+    }
+
+    function handleOutsideClick(e) {
+        if (!isOpen) return;
+        if (triggerEl.contains(e.target) || popoverEl?.contains(e.target)) return;
+        close();
+    }
+
+    function handleGlobalKeydown(e) {
+        if (!isOpen) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+            triggerEl.focus();
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            const maxIdx = Math.min(currentFiltered.length, visibleLimit) - 1;
+            if (maxIdx >= 0) {
+                highlightedIndex = Math.min(maxIdx, highlightedIndex + 1);
+                syncHighlight(true);
+            }
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (highlightedIndex > 0) {
+                highlightedIndex -= 1;
+                syncHighlight(true);
+            }
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const chosen = currentFiltered[highlightedIndex];
+            if (chosen) chooseItem(chosen);
+        }
+    }
+
+    function handleViewportChange() {
+        if (!isOpen) return;
+        positionPopover();
+    }
+
+    function open() {
+        if (isOpen) return;
+        // Close any other open custom dropdowns first
+        document.querySelectorAll('.timgravid-dropdown-popover').forEach((el) => el.remove());
+
+        isOpen = true;
+        query = '';
+        visibleLimit = pageSize;
+        highlightedIndex = 0;
+
+        popoverEl = document.createElement('div');
+        popoverEl.className = 'timgravid-dropdown-popover';
+
+        const header = document.createElement('div');
+        header.className = 'p-2.5 bg-[#f7f9f7] border-b border-[#dde5df] space-y-2';
+
+        const searchWrap = document.createElement('div');
+        searchWrap.className = 'relative';
+        searchWrap.innerHTML =
+            '<svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>';
+
+        searchInputEl = document.createElement('input');
+        searchInputEl.type = 'text';
+        searchInputEl.autocomplete = 'off';
+        searchInputEl.placeholder = searchPlaceholder;
+        searchInputEl.className =
+            'w-full h-8 rounded-lg border border-[#cdd8d1] bg-white pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#274636] focus:ring-1 focus:ring-[#274636]';
+
+        searchClearEl = document.createElement('button');
+        searchClearEl.type = 'button';
+        searchClearEl.className =
+            'hidden absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700 cursor-pointer';
+        searchClearEl.setAttribute('aria-label', 'Hapus pencarian');
+        searchClearEl.innerHTML =
+            '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+
+        searchInputEl.addEventListener('input', (e) => {
+            query = e.target.value;
+            visibleLimit = pageSize;
+            highlightedIndex = 0;
+            searchClearEl.classList.toggle('hidden', !query);
+            renderTabs();
+            renderList();
+        });
+
+        searchClearEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            query = '';
+            searchInputEl.value = '';
+            searchClearEl.classList.add('hidden');
+            visibleLimit = pageSize;
+            highlightedIndex = 0;
+            renderTabs();
+            renderList();
+            searchInputEl.focus();
+        });
+
+        searchWrap.append(searchInputEl, searchClearEl);
+        header.append(searchWrap);
+
+        if (tabs.length > 0) {
+            tabsWrapEl = document.createElement('div');
+            tabsWrapEl.className = 'flex flex-wrap items-center gap-1';
+            header.append(tabsWrapEl);
+        }
+
+        listEl = document.createElement('div');
+        listEl.className = 'timgravid-dropdown-list overflow-y-auto divide-y divide-slate-100';
+
+        footerEl = document.createElement('div');
+        footerEl.className = 'px-3 py-1.5 bg-[#f7f9f7] border-t border-[#dde5df] text-[10px] font-semibold text-slate-500 flex items-center justify-between';
+
+        popoverEl.append(header, listEl, footerEl);
+        document.body.appendChild(popoverEl);
+
+        renderTabs();
+        renderList();
+        positionPopover();
+        updateTriggerDisplay();
+
+        requestAnimationFrame(() => searchInputEl?.focus());
+
+        document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('keydown', handleGlobalKeydown, true);
+        window.addEventListener('resize', handleViewportChange);
+        window.addEventListener('scroll', handleViewportChange, true);
+    }
+
+    function close() {
+        if (!isOpen) return;
+        isOpen = false;
+        popoverEl?.remove();
+        popoverEl = null;
+        searchInputEl = null;
+        searchClearEl = null;
+        tabsWrapEl = null;
+        listEl = null;
+        footerEl = null;
+        document.removeEventListener('mousedown', handleOutsideClick);
+        document.removeEventListener('keydown', handleGlobalKeydown, true);
+        window.removeEventListener('resize', handleViewportChange);
+        window.removeEventListener('scroll', handleViewportChange, true);
+        updateTriggerDisplay();
+    }
+
+    triggerEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isOpen) {
+            close();
+        } else {
+            open();
+        }
+    });
+
+    updateTriggerDisplay();
+
+    return {
+        setItems(nextItems) {
+            allItems = Array.isArray(nextItems) ? nextItems : [];
+            updateTriggerDisplay();
+            if (isOpen) {
+                renderTabs();
+                renderList();
+            }
+        },
+        setValue(nextVal) {
+            selectedValue = nextVal ?? '';
+            updateTriggerDisplay();
+            if (isOpen) renderList();
+        },
+        open,
+        close,
+        refresh() {
+            updateTriggerDisplay();
+            if (isOpen) {
+                renderTabs();
+                renderList();
+            }
+        },
     };
 }

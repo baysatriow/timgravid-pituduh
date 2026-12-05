@@ -343,28 +343,27 @@
                                 @endif
                             </div>
 
-                            <!-- Panel Kontekstual: Mode Pin Blok (Searchable Combobox + Quick Actions) -->
-                            <div id="pin-block-panel" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+                            <!-- Panel Kontekstual: Mode Pin Blok (Fully Custom Searchable Dropdown + Quick Actions) -->
+                            <div id="pin-block-panel" class="hidden p-3 rounded-xl bg-[#edf4ef] border border-[#c5d9cc] space-y-2.5">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="text-xs font-bold text-emerald-900">Cari atau pilih blok (bisa juga klik dari Grid di bawah), lalu klik di atas foto drone untuk menaruh pin:</span>
-                                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 cursor-pointer select-none">
-                                        <input type="checkbox" id="pin-only-unpinned" class="rounded border-emerald-400 text-[#274636] focus:ring-[#274636] cursor-pointer" />
-                                        <span>Hanya belum di-pin</span>
-                                    </label>
+                                    <span class="text-xs font-bold text-[#274636]">Pilih blok dari dropdown di bawah (atau klik langsung dari Grid), lalu klik di atas foto drone untuk menaruh pin:</span>
+                                    <button type="button" id="btn-pin-next-unpinned" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#c5d9cc] text-[11px] font-bold text-[#274636] hover:bg-[#e1ece5] transition cursor-pointer">
+                                        <span>Blok Belum Ter-pin Berikutnya</span>
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                    </button>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <!-- Searchable Combobox -->
-                                    <div class="relative min-w-[230px] flex-1 sm:flex-none sm:w-64" id="pin-combobox">
-                                        <input type="text" id="pin-block-search" autocomplete="off" placeholder="Ketik kode blok (mis. KA-045)..." class="w-full rounded-lg border border-emerald-300 bg-white pl-3 pr-8 py-1.5 text-xs font-bold text-slate-800 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
-                                        <button type="button" id="pin-combobox-toggle" class="absolute inset-y-0 right-0 px-2 text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Buka daftar blok">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                        </button>
-                                        <div id="pin-combobox-list" class="hidden absolute left-0 right-0 top-full mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl z-[1000] py-1 text-xs"></div>
-                                    </div>
+                                    <!-- Fully Custom Portaled Searchable Dropdown -->
+                                    <button
+                                        type="button"
+                                        id="pin-block-trigger"
+                                        class="min-w-[240px] flex-1 sm:flex-none sm:w-72 h-9 px-3 rounded-lg border border-[#b9cfc1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 text-xs transition cursor-pointer shadow-xs"
+                                        aria-haspopup="listbox"
+                                    ></button>
                                     <input type="hidden" id="pin-block-select" value="" />
-                                    <input type="text" id="pin-block-zone" maxlength="50" placeholder="Zona (opsional, mis. Utara)" class="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs text-slate-700 w-44" />
-                                    <button type="button" id="btn-pin-focus-selected" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold transition cursor-pointer">Fokus Pin</button>
-                                    <button type="button" id="btn-pin-clear-selected" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer">Hapus Pin</button>
+                                    <input type="text" id="pin-block-zone" maxlength="50" placeholder="Zona (opsional, mis. Utara)" class="h-9 rounded-lg border border-[#b9cfc1] bg-white px-3 text-xs text-slate-700 w-44 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
+                                    <button type="button" id="btn-pin-focus-selected" class="hidden inline-flex items-center gap-1 h-9 px-2.5 rounded-lg bg-white border border-[#b9cfc1] text-[#274636] hover:bg-[#e1ece5] text-xs font-bold transition cursor-pointer">Fokus Pin</button>
+                                    <button type="button" id="btn-pin-clear-selected" class="hidden inline-flex items-center gap-1 h-9 px-2.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer">Hapus Pin</button>
                                 </div>
                             </div>
 
