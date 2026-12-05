@@ -578,15 +578,15 @@
 
                 try {
                     this.locationsMapMeta = @json($locationsMapMeta);
-                    this.leafletMap = L.map('leaflet-map', { center: defaultCenter, zoom: 20, maxZoom: 23, zoomSnap: 0.25, zoomDelta: 0.5 });
+                    this.leafletMap = L.map('leaflet-map', { center: defaultCenter, zoom: 20, maxZoom: 24, zoomSnap: 0.25, zoomDelta: 0.5 });
                     this.baseLayers = {
                         satellite: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
-                            maxZoom: 23,
+                            maxZoom: 24,
                             maxNativeZoom: 21,
                             attribution: '© Google Satellite'
                         }),
                         street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                            maxZoom: 23,
+                            maxZoom: 24,
                             maxNativeZoom: 19,
                             attribution: '© OpenStreetMap contributors'
                         })
@@ -759,7 +759,7 @@
                 this.renderOrderBlockPins();
                 const picked = this.blocks.find(b => b.id === blockId);
                 if (picked && picked.latitude !== null && picked.longitude !== null && this.leafletMap) {
-                    this.leafletMap.flyTo([picked.latitude, picked.longitude], 21, { duration: 0.45 });
+                    this.leafletMap.flyTo([picked.latitude, picked.longitude], 22.5, { duration: 0.45 });
                 }
             }
         }
