@@ -361,8 +361,8 @@
                                     <div x-show="isLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm z-20 rounded-xl"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-600"></div><p class="mt-3 text-sm text-slate-500 font-bold">Memuat peta...</p></div>
                                     <div id="map-container" class="map-grid-container h-full">
                                         <template x-if="!isLoading && blocks.length === 0"><div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400"><p>Pilih lokasi untuk menampilkan peta.</p></div></template>
-                                        <template x-if="!isLoading && blocks.length > 0 && filteredBlocks.length === 0"><div class="col-span-full flex flex-col items-center justify-center py-12 text-sm text-slate-400"><p>Tidak ada blok yang cocok dengan pencarian.</p></div></template>
-                                        <template x-for="block in filteredBlocks" :key="block.id">
+                                        <template x-if="!isLoading && blocks.length > 0 && filteredBlocks().length === 0"><div class="col-span-full flex flex-col items-center justify-center py-12 text-sm text-slate-400"><p>Tidak ada blok yang cocok dengan pencarian.</p></div></template>
+                                        <template x-for="block in filteredBlocks()" :key="block.id">
                                             <button type="button"
                                                  @click="block.is_clickable ? selectBlock(block.id) : null"
                                                  :disabled="!block.is_clickable"
@@ -515,7 +515,7 @@
             pjSelectedName: '-- Input Data PJ Baru (Manual) --',
             blockSearch: '',
             blockFilter: 'all',
-            get filteredBlocks() {
+            filteredBlocks() {
                 const term = (this.blockSearch || '').trim().toLowerCase();
                 return this.blocks.filter(b => {
                     if (this.blockFilter !== 'all' && b.map_status !== this.blockFilter) return false;
