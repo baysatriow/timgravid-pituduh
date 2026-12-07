@@ -371,30 +371,34 @@
                                             <span x-text="selectedBlock"></span>
                                         </span>
                                     </div>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <div class="map-segmented" role="group" aria-label="Pilih tampilan peta">
-                                            <button type="button" @click="setBasemap('satellite')" :class="activeBasemap === 'satellite' ? 'is-active' : ''" class="map-segmented-btn">Satelit</button>
-                                            <button type="button" @click="setBasemap('street')" :class="activeBasemap === 'street' ? 'is-active' : ''" class="map-segmented-btn">Jalan</button>
+                                    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
+                                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                                            <div class="map-segmented shrink-0" role="group" aria-label="Pilih tampilan peta">
+                                                <button type="button" @click="setBasemap('satellite')" :class="activeBasemap === 'satellite' ? 'is-active' : ''" class="map-segmented-btn">Satelit</button>
+                                                <button type="button" @click="setBasemap('street')" :class="activeBasemap === 'street' ? 'is-active' : ''" class="map-segmented-btn">Jalan</button>
+                                            </div>
+                                            <label x-show="hasDroneOverlay" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-slate-700 flex-1 sm:flex-none">
+                                                <span class="font-semibold text-[#274636] shrink-0">Drone</span>
+                                                <input type="range" min="0" max="100" x-model="droneOpacityPercent" @input="setDroneOpacity(droneOpacityPercent / 100)" class="flex-1 sm:flex-none sm:w-20 accent-[#274636] cursor-pointer" />
+                                                <span class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right shrink-0" x-text="droneOpacityPercent + '%'"></span>
+                                            </label>
                                         </div>
-                                        <label x-show="hasDroneOverlay" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-slate-700">
-                                            <span class="font-semibold text-[#274636]">Drone</span>
-                                            <input type="range" min="0" max="100" x-model="droneOpacityPercent" @input="setDroneOpacity(droneOpacityPercent / 100)" class="w-16 sm:w-20 accent-[#274636] cursor-pointer" />
-                                            <span class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right" x-text="droneOpacityPercent + '%'"></span>
-                                        </label>
-                                        <button type="button" @click="fitDroneBounds()" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] font-semibold transition cursor-pointer">
-                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-                                            <span>Fokus Area</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            @click="toggleMapFullscreen()"
-                                            :class="isMapFullscreen ? 'bg-[#274636] border-[#274636] text-white hover:bg-[#1e372a]' : 'bg-white border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef]'"
-                                            class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border font-semibold transition cursor-pointer"
-                                        >
-                                            <svg x-show="!isMapFullscreen" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
-                                            <svg x-show="isMapFullscreen" x-cloak class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-                                            <span x-text="isMapFullscreen ? 'Kecilkan (Esc)' : 'Perluas Peta'"></span>
-                                        </button>
+                                        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                                            <button type="button" @click="fitDroneBounds()" class="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] font-semibold transition cursor-pointer">
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                                                <span>Fokus Area</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                @click="toggleMapFullscreen()"
+                                                :class="isMapFullscreen ? 'bg-[#274636] border-[#274636] text-white hover:bg-[#1e372a]' : 'bg-white border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef]'"
+                                                class="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg border font-semibold transition cursor-pointer"
+                                            >
+                                                <svg x-show="!isMapFullscreen" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+                                                <svg x-show="isMapFullscreen" x-cloak class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+                                                <span x-text="isMapFullscreen ? 'Kecilkan (Esc)' : 'Perluas Peta'"></span>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                                 <div x-show="selectedLocation && blocks.length > 0 && !blocks.some(b => b.latitude !== null && b.longitude !== null)" x-cloak class="shrink-0 px-3.5 py-2 bg-amber-50/90 border-b border-amber-200/80 text-[11px] text-amber-900 font-medium">

@@ -314,31 +314,33 @@
                             </div>
 
                             <!-- Bar Filter, Cari, Basemap & Transparansi -->
-                            <div class="flex flex-wrap items-center gap-2 pt-2.5 border-t border-[#dde5df]">
-                                <div class="relative">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 pt-2.5 border-t border-[#dde5df]">
+                                <div class="relative w-full sm:w-auto">
                                     <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
-                                    <input type="text" id="admin-map-block-search" placeholder="Cari kode blok / zona..." class="w-44 sm:w-52 h-8 rounded-lg border border-[#cdd8d1] bg-white pl-8 pr-7 text-xs text-slate-700 placeholder-slate-400 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
+                                    <input type="text" id="admin-map-block-search" placeholder="Cari kode blok / zona..." class="w-full sm:w-52 h-8 rounded-lg border border-[#cdd8d1] bg-white pl-8 pr-7 text-xs text-slate-700 placeholder-slate-400 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
                                     <button type="button" id="admin-map-block-search-clear" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Hapus pencarian">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                     </button>
                                 </div>
-                                <select id="admin-map-status-filter" data-custom-select data-select-size="sm" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
-                                    <option value="all">Semua Status</option>
-                                    <option value="available" data-dot-color="#10b981">Tersedia</option>
-                                    <option value="reserved" data-dot-color="#d97706">Dipesan</option>
-                                    <option value="occupied_1" data-dot-color="#64748b">Terisi 1</option>
-                                    <option value="occupied_2" data-dot-color="#475569">Terisi 2</option>
-                                    <option value="occupied_3" data-dot-color="#1e293b">Penuh</option>
-                                </select>
-                                <div class="map-segmented" role="group" aria-label="Pilih tampilan peta">
-                                    <button type="button" data-admin-basemap="satellite" class="map-segmented-btn is-active">Satelit</button>
-                                    <button type="button" data-admin-basemap="street" class="map-segmented-btn">Jalan</button>
+                                <div class="flex items-center gap-2 w-full sm:w-auto">
+                                    <select id="admin-map-status-filter" data-custom-select data-select-size="sm" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
+                                        <option value="all">Semua Status</option>
+                                        <option value="available" data-dot-color="#10b981">Tersedia</option>
+                                        <option value="reserved" data-dot-color="#d97706">Dipesan</option>
+                                        <option value="occupied_1" data-dot-color="#64748b">Terisi 1</option>
+                                        <option value="occupied_2" data-dot-color="#475569">Terisi 2</option>
+                                        <option value="occupied_3" data-dot-color="#1e293b">Penuh</option>
+                                    </select>
+                                    <div class="map-segmented shrink-0" role="group" aria-label="Pilih tampilan peta">
+                                        <button type="button" data-admin-basemap="satellite" class="map-segmented-btn is-active">Satelit</button>
+                                        <button type="button" data-admin-basemap="street" class="map-segmented-btn">Jalan</button>
+                                    </div>
                                 </div>
                                 @if($selectedLocation->map_type === 'overlay' && $selectedLocation->map_image_url)
-                                    <label class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-xs text-slate-700 ml-auto">
-                                        <span class="font-semibold text-[#274636]">Drone</span>
-                                        <input type="range" id="admin-drone-opacity" min="0" max="100" value="{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}" class="w-20 sm:w-24 accent-[#274636] cursor-pointer" />
-                                        <span id="admin-drone-opacity-val" class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right">{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}%</span>
+                                    <label class="inline-flex items-center gap-2 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-xs text-slate-700 w-full sm:w-auto sm:ml-auto">
+                                        <span class="font-semibold text-[#274636] shrink-0">Drone</span>
+                                        <input type="range" id="admin-drone-opacity" min="0" max="100" value="{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}" class="flex-1 sm:flex-none sm:w-24 accent-[#274636] cursor-pointer" />
+                                        <span id="admin-drone-opacity-val" class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right shrink-0">{{ (int) round(($selectedLocation->map_default_opacity ?? 0.95) * 100) }}%</span>
                                     </label>
                                 @endif
                             </div>

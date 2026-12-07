@@ -431,7 +431,13 @@ export function createSearchableDropdown({
             const active = idx === highlightedIndex;
             btn.classList.toggle('is-highlighted', active);
             if (active && scrollIntoView) {
-                btn.scrollIntoView({ block: 'nearest' });
+                const top = btn.offsetTop;
+                const bottom = top + btn.offsetHeight;
+                if (top < listEl.scrollTop) {
+                    listEl.scrollTop = top;
+                } else if (bottom > listEl.scrollTop + listEl.clientHeight) {
+                    listEl.scrollTop = bottom - listEl.clientHeight;
+                }
             }
         });
     }
@@ -519,19 +525,20 @@ export function createSearchableDropdown({
     function positionPopover() {
         if (!popoverEl || !isOpen) return;
         const rect = triggerEl.getBoundingClientRect();
-        const width = Math.max(rect.width, minWidth);
         const viewportW = window.innerWidth;
         const viewportH = window.innerHeight;
-        const left = Math.max(8, Math.min(rect.left, viewportW - width - 8));
+        const maxAllowedW = viewportW - 24;
+        const width = Math.min(Math.max(rect.width, minWidth), maxAllowedW);
+        const left = Math.max(12, Math.min(rect.left, viewportW - width - 12));
 
-        const spaceBelow = viewportH - rect.bottom - 10;
-        const spaceAbove = rect.top - 10;
-        const openUpward = spaceBelow < 240 && spaceAbove > spaceBelow;
+        const spaceBelow = viewportH - rect.bottom - 12;
+        const spaceAbove = rect.top - 12;
+        const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
 
         popoverEl.style.position = 'fixed';
         popoverEl.style.zIndex = '60';
         popoverEl.style.left = `${left}px`;
-        popoverEl.style.width = `${Math.min(width, viewportW - 16)}px`;
+        popoverEl.style.width = `${width}px`;
 
         if (openUpward) {
             popoverEl.style.top = 'auto';
@@ -671,20 +678,23 @@ export function createSearchableDropdown({
             popoverEl.append(footerEl);
         }
 
+        popoverEl.style.position = 'fixed';
+        popoverEl.style.top = '-9999px';
+        popoverEl.style.left = '-9999px';
         document.body.appendChild(popoverEl);
 
         renderTabs();
         renderList();
+        positionPopover();
         const selectedIdx = currentFiltered.findIndex((item) => String(item.value) === String(selectedValue));
         if (selectedIdx >= 0) {
             highlightedIndex = selectedIdx;
             syncHighlight(true);
         }
-        positionPopover();
         updateTriggerDisplay();
 
         if (searchable) {
-            requestAnimationFrame(() => searchInputEl?.focus());
+            requestAnimationFrame(() => searchInputEl?.focus({ preventScroll: true }));
         }
 
         document.addEventListener('mousedown', handleOutsideClick);
@@ -774,7 +784,7 @@ export function enhanceNativeSelect(selectEl) {
         }));
 
     const wrapper = document.createElement('div');
-    wrapper.className = size === 'sm' ? 'relative inline-block' : 'relative w-full';
+    wrapper.className = size === 'sm' ? 'relative flex-1 sm:flex-none sm:inline-block min-w-0' : 'relative w-full';
     selectEl.parentNode.insertBefore(wrapper, selectEl);
     wrapper.appendChild(selectEl);
 
@@ -785,7 +795,7 @@ export function enhanceNativeSelect(selectEl) {
 
     const triggerBtn = document.createElement('button');
     triggerBtn.type = 'button';
-    triggerBtn.className = `${sizeClass} rounded-lg border border-[#cdd8d1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 transition cursor-pointer shadow-xs`;
+    triggerBtn.className = `${sizeClass} ${size === 'sm' ? 'w-full sm:w-auto' : ''} rounded-lg border border-[#cdd8d1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 transition cursor-pointer shadow-xs`;
     triggerBtn.setAttribute('aria-haspopup', 'listbox');
     wrapper.appendChild(triggerBtn);
 

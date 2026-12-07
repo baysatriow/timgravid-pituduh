@@ -194,36 +194,40 @@
 
                     <!-- Leaflet Drone GIS Map -->
                     <div id="public-map-shell" data-wa="6281234567890" class="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
-                        <div class="shrink-0 p-3 sm:px-4 sm:py-3 map-toolbar-surface flex flex-wrap items-center justify-between gap-2.5">
-                            <div class="flex flex-wrap items-center gap-2">
+                        <div class="shrink-0 p-3 sm:px-4 sm:py-3 map-toolbar-surface flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-2.5">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto">
                                 <button
                                     type="button"
                                     id="public-block-picker-trigger"
-                                    class="w-52 sm:w-60 h-8 px-2.5 rounded-lg border border-[#cdd8d1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 text-xs transition cursor-pointer"
+                                    class="w-full sm:w-60 h-9 sm:h-8 px-2.5 rounded-lg border border-[#cdd8d1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 text-xs transition cursor-pointer"
                                     aria-haspopup="listbox"
                                 ></button>
-                                <select id="public-status-filter" data-custom-select data-select-size="sm" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
-                                    <option value="all">Semua Status</option>
-                                    <option value="available" data-dot-color="#10b981">Tersedia</option>
-                                    <option value="reserved" data-dot-color="#d97706">Dipesan</option>
-                                    <option value="occupied" data-dot-color="#64748b">Terisi</option>
-                                </select>
-                                <div class="map-segmented" role="group" aria-label="Pilih tampilan peta">
-                                    <button type="button" data-public-basemap="satellite" class="map-segmented-btn is-active">Satelit</button>
-                                    <button type="button" data-public-basemap="street" class="map-segmented-btn">Jalan</button>
+                                <div class="flex items-center gap-2 w-full sm:w-auto">
+                                    <select id="public-status-filter" data-custom-select data-select-size="sm" class="h-8 rounded-lg border border-[#cdd8d1] bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636] cursor-pointer">
+                                        <option value="all">Semua Status</option>
+                                        <option value="available" data-dot-color="#10b981">Tersedia</option>
+                                        <option value="reserved" data-dot-color="#d97706">Dipesan</option>
+                                        <option value="occupied" data-dot-color="#64748b">Terisi</option>
+                                    </select>
+                                    <div class="map-segmented shrink-0" role="group" aria-label="Pilih tampilan peta">
+                                        <button type="button" data-public-basemap="satellite" class="map-segmented-btn is-active">Satelit</button>
+                                        <button type="button" data-public-basemap="street" class="map-segmented-btn">Jalan</button>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <label id="public-opacity-wrap" class="hidden inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-xs text-slate-700">
-                                    <span class="font-semibold text-[#274636]">Drone</span>
-                                    <input type="range" id="public-drone-opacity" min="0" max="100" value="95" class="w-16 sm:w-20 accent-[#274636] cursor-pointer" />
-                                    <span id="public-drone-opacity-val" class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right">95%</span>
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto">
+                                <label id="public-opacity-wrap" class="hidden inline-flex items-center gap-2 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-xs text-slate-700 w-full sm:w-auto">
+                                    <span class="font-semibold text-[#274636] shrink-0">Drone</span>
+                                    <input type="range" id="public-drone-opacity" min="0" max="100" value="95" class="flex-1 sm:flex-none sm:w-20 accent-[#274636] cursor-pointer" />
+                                    <span id="public-drone-opacity-val" class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right shrink-0">95%</span>
                                 </label>
-                                <button type="button" id="public-btn-fit" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">
-                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-                                    <span>Fokus Area</span>
-                                </button>
-                                <button type="button" id="public-btn-fullscreen" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">Perluas Peta</button>
+                                <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                                    <button type="button" id="public-btn-fit" class="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                                        <span>Fokus Area</span>
+                                    </button>
+                                    <button type="button" id="public-btn-fullscreen" class="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">Perluas Peta</button>
+                                </div>
                             </div>
                         </div>
                         <div id="public-unpinned-hint" class="hidden shrink-0 px-4 py-2 bg-amber-50/90 border-b border-amber-200/80 text-xs text-amber-900 font-medium">
