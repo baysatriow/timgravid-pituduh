@@ -372,12 +372,12 @@
                                         </span>
                                     </div>
                                     <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
-                                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                                            <div class="map-segmented shrink-0" role="group" aria-label="Pilih tampilan peta">
+                                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+                                            <div class="map-segmented self-start sm:self-auto shrink-0" role="group" aria-label="Pilih tampilan peta">
                                                 <button type="button" @click="setBasemap('satellite')" :class="activeBasemap === 'satellite' ? 'is-active' : ''" class="map-segmented-btn">Satelit</button>
                                                 <button type="button" @click="setBasemap('street')" :class="activeBasemap === 'street' ? 'is-active' : ''" class="map-segmented-btn">Jalan</button>
                                             </div>
-                                            <label x-show="hasDroneOverlay" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-slate-700 flex-1 sm:flex-none">
+                                            <label x-show="hasDroneOverlay" class="inline-flex items-center gap-2 h-8 px-2.5 rounded-lg bg-white border border-[#cdd8d1] text-slate-700 w-full sm:w-auto">
                                                 <span class="font-semibold text-[#274636] shrink-0">Drone</span>
                                                 <input type="range" min="0" max="100" x-model="droneOpacityPercent" @input="setDroneOpacity(droneOpacityPercent / 100)" class="flex-1 sm:flex-none sm:w-20 accent-[#274636] cursor-pointer" />
                                                 <span class="font-mono text-[11px] font-bold text-slate-600 w-8 text-right shrink-0" x-text="droneOpacityPercent + '%'"></span>
@@ -408,8 +408,8 @@
                             </div>
 
                             <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                                <div x-show="selectedLocation && blocks.length > 0" class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
-                                    <input type="text" x-model="blockSearch" placeholder="Cari kode blok (mis. KA-001)..." class="w-52 sm:w-60 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
+                                <div x-show="selectedLocation && blocks.length > 0" class="px-3.5 py-2.5 border-b border-[#dde5df] map-toolbar-surface flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                    <input type="text" x-model="blockSearch" placeholder="Cari kode blok..." class="w-full sm:w-60 h-8 rounded-lg border border-[#cdd8d1] bg-white px-3 text-xs text-slate-700 placeholder-slate-400 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
                                     <select x-model="blockFilter" data-custom-select data-select-size="sm" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
                                         <option value="all">Semua Status</option>
                                         <option value="available" data-dot-color="#10b981">Tersedia</option>

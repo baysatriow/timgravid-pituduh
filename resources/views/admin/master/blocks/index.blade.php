@@ -281,35 +281,37 @@
                     <div id="admin-map-shell" class="bg-white rounded-2xl border border-[#d5dfd8] shadow-sm overflow-hidden">
                         <!-- Toolbar Mode & Kontrol -->
                         <div class="shrink-0 p-3.5 sm:p-4 map-toolbar-surface space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <button type="button" data-map-mode="view" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-transparent bg-[#274636] hover:bg-[#1e382b] text-white shadow-sm transition cursor-pointer">
+                            <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-2">
+                                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full lg:w-auto">
+                                    <button type="button" data-map-mode="view" class="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-transparent bg-[#274636] hover:bg-[#1e382b] text-white shadow-sm transition cursor-pointer">
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                         <span>Lihat Peta</span>
                                     </button>
-                                    <button type="button" data-map-mode="pin-block" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
+                                    <button type="button" data-map-mode="pin-block" class="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3" stroke-width="2"/></svg>
                                         <span>Pin Blok</span>
                                     </button>
-                                    <button type="button" data-map-mode="add-landmark" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
+                                    <button type="button" data-map-mode="add-landmark" class="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 21V5m0 0h11l-1.5 4.5L15 14H4"/></svg>
                                         <span>Tambah Penanda</span>
                                     </button>
                                     @if($selectedLocation->map_type === 'overlay' && $selectedLocation->map_image_url)
-                                        <button type="button" data-map-mode="calibrate" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
+                                        <button type="button" data-map-mode="calibrate" class="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border border-[#cdd8d1] bg-white text-slate-700 hover:bg-[#edf3ef] hover:text-[#274636] transition cursor-pointer">
                                             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M9 12h6M12 9v6"/></svg>
                                             <span>Kalibrasi Foto</span>
                                         </button>
                                     @endif
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span id="admin-plotted-count" class="inline-flex items-center h-8 text-[11px] font-bold px-2.5 rounded-lg bg-[#e9f2ec] text-[#274636] border border-[#c5d9cc]">0 / {{ count($blocks) }} blok ter-pin</span>
-                                    <button type="button" id="btn-fit-drone" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">
-                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-                                        <span>Fokus Area</span>
-                                    </button>
-                                    <button type="button" id="btn-toggle-fullscreen" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">Perluas Peta</button>
+                                <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto">
+                                    <span id="admin-plotted-count" class="inline-flex items-center justify-center h-8 text-[11px] font-bold px-2.5 rounded-lg bg-[#e9f2ec] text-[#274636] border border-[#c5d9cc] w-full sm:w-auto">0 / {{ count($blocks) }} blok ter-pin</span>
+                                    <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                                        <button type="button" id="btn-fit-drone" class="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                                            <span>Fokus Area</span>
+                                        </button>
+                                        <button type="button" id="btn-toggle-fullscreen" class="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white border border-[#cdd8d1] text-[#274636] hover:bg-[#edf3ef] transition cursor-pointer">Perluas Peta</button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -354,18 +356,20 @@
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                     </button>
                                 </div>
-                                <div class="flex flex-wrap items-center gap-2">
+                                <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
                                     <!-- Fully Custom Portaled Searchable Dropdown -->
                                     <button
                                         type="button"
                                         id="pin-block-trigger"
-                                        class="min-w-[240px] flex-1 sm:flex-none sm:w-72 h-9 px-3 rounded-lg border border-[#b9cfc1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 text-xs transition cursor-pointer shadow-xs"
+                                        class="w-full sm:w-72 h-9 px-3 rounded-lg border border-[#b9cfc1] bg-white hover:border-[#274636] focus:outline-none focus:ring-2 focus:ring-[#274636]/25 flex items-center justify-between gap-2 text-xs transition cursor-pointer shadow-xs"
                                         aria-haspopup="listbox"
                                     ></button>
                                     <input type="hidden" id="pin-block-select" value="" />
-                                    <input type="text" id="pin-block-zone" maxlength="50" placeholder="Zona (opsional, mis. Utara)" class="h-9 rounded-lg border border-[#b9cfc1] bg-white px-3 text-xs text-slate-700 w-44 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
-                                    <button type="button" id="btn-pin-focus-selected" class="hidden inline-flex items-center gap-1 h-9 px-2.5 rounded-lg bg-white border border-[#b9cfc1] text-[#274636] hover:bg-[#e1ece5] text-xs font-bold transition cursor-pointer">Fokus Pin</button>
-                                    <button type="button" id="btn-pin-clear-selected" class="hidden inline-flex items-center gap-1 h-9 px-2.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer">Hapus Pin</button>
+                                    <input type="text" id="pin-block-zone" maxlength="50" placeholder="Zona (opsional, mis. Utara)" class="w-full sm:w-44 h-9 rounded-lg border border-[#b9cfc1] bg-white px-3 text-xs text-slate-700 focus:border-[#274636] focus:ring-1 focus:ring-[#274636]" />
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" id="btn-pin-focus-selected" class="hidden flex-1 sm:flex-none inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-lg bg-white border border-[#b9cfc1] text-[#274636] hover:bg-[#e1ece5] text-xs font-bold transition cursor-pointer">Fokus Pin</button>
+                                        <button type="button" id="btn-pin-clear-selected" class="hidden flex-1 sm:flex-none inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer">Hapus Pin</button>
+                                    </div>
                                 </div>
                             </div>
 
