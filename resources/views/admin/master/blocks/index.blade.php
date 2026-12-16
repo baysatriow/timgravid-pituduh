@@ -534,7 +534,7 @@
                     <!-- Info Pin Peta -->
                     <div x-show="activeBlock.latitude && activeBlock.longitude" class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 mb-6 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Lokasi Pin di Peta Drone</p>
+                            <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Lokasi Pin di Pituduh</p>
                             <p class="text-xs font-mono text-slate-700 mt-0.5" x-text="activeBlock.latitude + ', ' + activeBlock.longitude + (activeBlock.zone ? ' · Zona ' + activeBlock.zone : '')"></p>
                         </div>
                         <div class="flex items-center gap-2">

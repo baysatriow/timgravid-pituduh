@@ -364,7 +364,7 @@
                             >
                                 <div class="shrink-0 px-3.5 py-2.5 map-toolbar-surface flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="font-bold text-[#274636]">Peta Drone</span>
+                                        <span class="font-bold text-[#274636]">Pituduh</span>
                                         <span class="text-slate-500 hidden sm:inline">Klik pin hijau atau biru untuk memilih blok</span>
                                         <span x-show="selectedBlock" x-cloak class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#274636] text-white font-mono text-[11px] font-bold">
                                             <span>Terpilih:</span>

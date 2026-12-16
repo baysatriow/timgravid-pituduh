@@ -125,7 +125,7 @@
     <section id="peta" class="py-16 md:py-24 bg-slate-50 relative border-t border-slate-100">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-12 md:mb-16">
-                <span class="text-accent font-bold tracking-widest uppercase text-xs mb-3 block">Sistem Informasi Geografis</span>
+                <span class="text-accent font-bold tracking-widest uppercase text-xs mb-3 block">Pituduh by TIMGRAVID</span>
                 <h2 class="text-3xl md:text-5xl font-bold text-primary mb-6 font-serif">Peta Ketersediaan Lahan</h2>
                 <div class="w-24 h-1 bg-accent mx-auto rounded-full mb-6"></div>
                 <p class="text-slate-500 max-w-2xl mx-auto text-base md:text-lg">Pilih lokasi pemakaman untuk melihat denah dan status ketersediaan blok.</p>
