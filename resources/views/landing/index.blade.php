@@ -168,6 +168,16 @@
                                 <span class="text-sm font-bold text-slate-500">Terisi</span>
                             </div>
                         </div>
+
+                        <h4 class="text-sm font-bold text-primary mt-6 mb-4 uppercase tracking-wide border-b border-primary/10 pb-2">Warna Pin di Peta</h4>
+                        <ul class="space-y-3">
+                            @foreach (['#10b981' => 'Tersedia', '#d97706' => 'Dipesan', '#64748b' => 'Terisi 1 jenazah', '#475569' => 'Terisi 2 jenazah', '#1e293b' => 'Penuh / tertutup'] as $color => $label)
+                                <li class="flex items-center">
+                                    <span class="w-4 h-4 rounded-full mr-3 flex-shrink-0" style="background-color: {{ $color }}" aria-hidden="true"></span>
+                                    <span class="text-sm font-bold text-slate-700">{{ $label }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
                     </div>
                 </div>
 

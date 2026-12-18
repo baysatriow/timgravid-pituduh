@@ -13,7 +13,7 @@ class LocationSeeder extends Seeder
         $locations = [
             [
                 'code' => 'DK',
-                'name' => 'Dayeuh Kolot',
+                'name' => 'Dayeuhkolot',
                 'latitude' => -6.9870180,
                 'longitude' => 107.6283140,
                 'map_type' => 'overlay',
